@@ -7,3 +7,6 @@ class  AskRequest(BaseModel):
 
 class LoginRequest(BaseModel):
     password: str
+
+class KeyIn(BaseModel):
+    pw: str
