@@ -1,11 +1,13 @@
 from dotenv import load_dotenv
+from starlette.responses import HTMLResponse
+
 from auth import create_token, verify_token
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import  os
 import json
 from datetime import datetime
-from schemas import AskRequest, LoginRequest
+from schemas import AskRequest, LoginRequest, KeyIn
 from logger import logger
 import database
 import services
@@ -18,6 +20,8 @@ load_dotenv()
 database.init_db()
 
 app = FastAPI()
+database.init_access_keys()
+
 import time
 from collections import defaultdict
 
@@ -48,8 +52,21 @@ async def global_exception_handler(request: Request, exc: Exception) -> JSONResp
 
 
 @app.get("/")
-def get_index():
-    return FileResponse("index.html")
+def get_index(request: Request, pw: str = ""):
+    # 1 已有有效 cookie：直接进
+    if verify_token(request.cookies.get("token")):
+        return FileResponse("index.html")
+
+    # 2 带了邀请码：必须库里真有这把 key 且没过期/没吊销，才把页面发下去
+    #   （只查不消耗次数，真正的消耗发生在 POST /auth/key）
+    if pw and database.key_is_valid(pw):
+        return FileResponse("index.html")
+
+    # 3 其它情况一律 403，?pw=随便写什么都进不来
+    return HTMLResponse(
+        "<h1>403 无权限</h1><p>请使用邀请链接进入</p>",
+        status_code=403,
+    )
 
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 GUEST_PASSWORD = os.getenv("GUEST_PASSWORD", "")
@@ -59,7 +76,22 @@ def login(body:LoginRequest):
     allowed = {p for p in (APP_PASSWORD, GUEST_PASSWORD) if p}
     if not allowed or body.password not in allowed:
         raise HTTPException(status_code=401, detail="密码错误")
-    return {"token": create_token("web-user")}
+
+    token = create_token("web-user")
+    resp = JSONResponse({"token": token})
+    resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=7 * 86400)
+    return resp
+
+@app.post("/auth/key")
+def auth_by_key(body: KeyIn):
+    row = database.check_key(body.pw)
+    if not row:
+        raise HTTPException(status_code=401, detail="链接无效或已过期")
+
+    token = create_token("key:" + str(row["label"]))
+    resp = JSONResponse({"token": token, "label": row["label"]})
+    resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=30 * 60)
+    return resp
 
 @app.post("/ask_ai")
 def ask_ai(
@@ -68,15 +100,17 @@ def ask_ai(
     authorization: str = Header(default=""),
 ) -> JSONResponse:
 
-    ok_jwt = authorization.startswith("Bearer") and verify_token(authorization[7:])
+    # 票可以从两个地方来：请求头 Bearer（老前端），或 httponly cookie（/login 和 /auth/key 都会种）
+    bearer = authorization[7:] if authorization.startswith("Bearer ") else ""
+    token = bearer or http_req.cookies.get("token", "")
 
-    if not ok_jwt:
+    if not verify_token(token):
         raise HTTPException(status_code=401, detail="未授权或登录已过期")
 
     if rate_limited(http_req.client.host):
         raise HTTPException(status_code=429, detail="请求太频繁，歇一分钟再来")
 
-    logger.info(f"收到请求！用户ID: {request.session_id}, 问题是: {request.question}")
+    logger.info(f"收到请求！用户ID: {request.session_id}, 问题是: {request.question[:50]}")
 
 
 

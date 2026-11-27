@@ -176,6 +176,39 @@
 </div>
 
 <script>
+/* ===== 邀请链接：?pw=<key> → 先换票，再抹掉地址栏里的 key =====
+   放在所有逻辑之前，保证页面一加载就处理，不用等下面的事件绑定 */
+(async () => {
+  const pw = new URLSearchParams(location.search).get("pw");
+  if (!pw) return;
+
+  // 已经有票就不再消耗一次 key 的使用次数，只把地址栏的参数抹掉
+  if (sessionStorage.getItem("jwt")) {
+    location.replace("/");
+    return;
+  }
+
+  try {
+    const r = await fetch("/auth/key", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pw }),
+    });
+
+    if (!r.ok) {
+      // 链接无效：留在原页，底部逻辑已经弹了密码框，这里补一句提示
+      document.getElementById("gate-msg").textContent = "链接无效或已过期";
+      return;
+    }
+
+    const d = await r.json();
+    sessionStorage.setItem("jwt", d.token);  // 键名必须和密码登录一致：jwt
+    location.replace("/");                   // 抹掉 ?pw=，并整页重新加载
+  } catch (e) {
+    document.getElementById("gate-msg").textContent = "网络错误，请重试";
+  }
+})();
+
 /* 每个浏览器一个固定会话号，存在本地，刷新/关页面都不变 */
 const sessionId = (() => {
   let id = localStorage.getItem("session_id");
@@ -206,6 +239,7 @@ async function login(pwd) {
   jwt = d.token;
   sessionStorage.setItem("jwt", jwt);
 }
+
 /* ================================================== */
 
 const chat = document.getElementById("chat");
@@ -340,7 +374,7 @@ function autoGrow() {
 
 async function ask(text) {
   if (busy) return;
-  if (!jwt) { showGate("请先输入访问密码"); return; }
+  // 没票也先发：后端还会认 cookie，真没票它回 401，我们再弹闸门
   busy = true;
   sendBtn.disabled = true;
 
@@ -442,12 +476,7 @@ pwdInput.addEventListener("keydown", (e) => {
 if (jwt) {
   hideGate();
 } else {
-  const qpw = new URLSearchParams(location.search).get("pw");
-  if (qpw) {
-    login(qpw).then(hideGate).catch(() => showGate(""));
-  } else {
-    showGate("");
-  }
+  showGate("");
 }
 </script>
 </body>

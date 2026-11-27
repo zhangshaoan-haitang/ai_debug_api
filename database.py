@@ -1,7 +1,70 @@
 import sqlite3
+
 from logger import logger
 
-DB_NAME = "chat.db"
+from datetime import datetime
+
+import os
+
+DB_NAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat.db")
+
+def check_key(key: str) -> dict | None:
+    """校验邀请码。有效返回 {"label": 备注} 并把 used 加 1，无效返回 None。"""
+    key = (key or "").strip()  # 防止从 URL 带进来空格
+    if not key:
+        return None
+
+    conn = sqlite3.connect(DB_NAME)
+    try:
+        row = conn.execute(
+            "SELECT label, expires_at, max_uses, used, revoked FROM access_keys WHERE key=?",
+            (key,),
+        ).fetchone()
+        if not row:
+            return None
+
+        label, expires_at, max_uses, used, revoked = row
+
+        if revoked:  # 已吊销
+            return None
+        if expires_at and expires_at < datetime.now().strftime("%Y-%m-%d %H:%M:%S"):  # 已过期
+            return None
+        if max_uses and used >= max_uses:  # 次数用尽
+            return None
+
+        conn.execute("UPDATE access_keys SET used = used + 1 WHERE key=?", (key,))
+        conn.commit()
+        return {"label": label}
+    finally:
+        conn.close()  # 连接一定要关，异常也不漏
+
+
+def key_is_valid(key: str) -> bool:
+    """只判断邀请码现在能不能用，不消耗次数（给 GET / 放行页面用）。"""
+    key = (key or "").strip()
+    if not key:
+        return False
+
+    conn = sqlite3.connect(DB_NAME)
+    try:
+        row = conn.execute(
+            "SELECT expires_at, max_uses, used, revoked FROM access_keys WHERE key=?",
+            (key,),
+        ).fetchone()
+        if not row:
+            return False
+
+        expires_at, max_uses, used, revoked = row
+
+        if revoked:
+            return False
+        if expires_at and expires_at < datetime.now().strftime("%Y-%m-%d %H:%M:%S"):
+            return False
+        if max_uses and used >= max_uses:
+            return False
+        return True
+    finally:
+        conn.close()
 
 def init_db():
     conn = sqlite3.connect(DB_NAME)
@@ -17,6 +80,23 @@ def init_db():
     conn.commit()
     cursor.close()
     conn.close()
+
+def init_access_keys():
+    conn = sqlite3.connect(DB_NAME)
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS access_keys (
+            key        TEXT PRIMARY KEY,
+            label      TEXT,
+            created_at TEXT,
+            expires_at TEXT,
+            max_uses   INTEGER,
+            used       INTEGER DEFAULT 0,
+            revoked    INTEGER DEFAULT 0
+        )
+    """)
+    conn.commit()
+    conn.close()
+
 
  #  记录用户数据
 

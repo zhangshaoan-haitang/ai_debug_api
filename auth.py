@@ -4,12 +4,14 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SECRET = os.getenv("JWT_SECRET", "")
+if not SECRET:
+    raise RuntimeError("JWT_SECRET 为配置，拒绝启动")
 ALGO = "HS256"
 
 def create_token(user_id: str):
     payload = {
         "sub": user_id,
-        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=30),
+        "exp": datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=7),
     }
     return jwt.encode(payload, SECRET, algorithm=ALGO)
 
