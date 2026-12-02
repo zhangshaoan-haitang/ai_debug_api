@@ -196,10 +196,11 @@
     });
 
     if (!r.ok) {
-      // 链接无效：留在原页，底部逻辑已经弹了密码框，这里补一句提示
-      document.getElementById("gate-msg").textContent = "链接无效或已过期";
-      return;
-    }
+  sessionStorage.removeItem("jwt");   // ① 撕掉旧票
+  jwt = "";                           // ② 内存里的也清空
+  showGate("链接无效或已过期");         // ③ 把密码门拉下来挡住
+  return;
+}
 
     const d = await r.json();
     sessionStorage.setItem("jwt", d.token);  // 键名必须和密码登录一致：jwt
@@ -223,6 +224,7 @@ const sessionId = (() => {
 const API = {
   url: "/ask_ai",
   loginUrl: "/login",
+  streamUrl: "/ask_ai_stream",   // ← 这里原来少了逗号，整个 <script> 直接语法错误
   body: (text) => ({ session_id: sessionId, question: text }),
   pick: (d) => (typeof d === "string" ? d : d.reply ?? d.answer ?? ""),
 };
@@ -385,7 +387,7 @@ async function ask(text) {
   const stopTyping = appendTyping();
 
   try {
-    const res = await fetch(API.url, {
+    const res = await fetch(API.streamUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -403,11 +405,32 @@ async function ask(text) {
       const detail = await res.text().catch(() => "");
       throw new Error("HTTP " + res.status + (detail ? " " + detail : ""));
     }
-    const data = await res.json();
-    const answer = String(API.pick(data) ?? "").trim();
-    stopTyping();
-    if (answer) appendAI(answer);
-    else appendSys("没拿到回复内容，检查一下接口返回的字段名。");
+    // ===== 改动开始：流式读取 + 逐段重绘（打字机效果）=====
+    const el = row("ai", "");                      // 先建一个空气泡占位
+    const bubble = el.querySelector(".bubble");
+    stopTyping();                                  // 气泡出来了，收起"正在输入"
+
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let answer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      answer += dec.decode(value, { stream: true });   // stream:true 处理被切开的半个汉字
+      bubble.innerHTML = fmt(answer);                  // 每来一段就重绘
+      chat.scrollTop = chat.scrollHeight;              // 跟着往下滚
+    }
+    answer += dec.decode();                            // 冲掉解码器里残留的字节
+
+    if (answer) {
+      bubble.innerHTML = fmt(answer);                  // 收尾再绘一次，保证最后一个字不丢
+      withCopy(el, answer);                            // 复制按钮只在结束后加一次
+    } else {
+      el.remove();                                     // 一个字都没收到，撤掉空气泡
+      appendSys("没拿到回复内容，检查一下接口返回的字段名。");
+    }
+    // ===== 改动结束 =====
   } catch (err) {
     stopTyping();
     appendSys("连接失败：" + err.message + "。服务还在跑吗？");

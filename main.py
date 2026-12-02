@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from starlette.responses import HTMLResponse
 
 from auth import create_token, verify_token
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import  os
 import json
@@ -71,6 +71,7 @@ def get_index(request: Request, pw: str = ""):
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 GUEST_PASSWORD = os.getenv("GUEST_PASSWORD", "")
 
+
 @app.post("/login")
 def login(body:LoginRequest):
     allowed = {p for p in (APP_PASSWORD, GUEST_PASSWORD) if p}
@@ -86,15 +87,17 @@ def login(body:LoginRequest):
 def auth_by_key(body: KeyIn):
     row = database.check_key(body.pw)
     if not row:
-        raise HTTPException(status_code=401, detail="链接无效或已过期")
+        resp = JSONResponse({"detail": "链接无效或已过期"}, status_code=401)
+        resp.delete_cookie("token")  # ← 顺手把旧 cookie 也废掉
+        return resp
 
     token = create_token("key:" + str(row["label"]))
-    resp = JSONResponse({"token": token, "label": row["label"]})
-    resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=30 * 60)
+    resp = JSONResponse(row["label"] or "guest")
+    resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
 
-@app.post("/ask_ai")
-def ask_ai(
+@app.post("/ask_ai_stream")
+def ask_ai_stream(
     request: AskRequest,
     http_req: Request,
     authorization: str = Header(default=""),
@@ -115,10 +118,21 @@ def ask_ai(
 
 
     user_id = request.session_id
-
-    logger.info(user_id)
     database.save_user_message(user_id, "user", request.question)
     rows = database.get_all_messages(user_id)
+
+    def gen():
+        buf = []
+        try:
+            for chunk in services.ask_llm_stream(request.question, rows, request.session_id):
+                if chunk:
+                    buf.append(chunk)
+                    yield chunk
+        finally:
+            if buf:
+                database.save_ai_message(user_id, "assistant", "".join(buf))
+
+    return StreamingResponse(gen(), media_type="text/plain; charset=utf-8")
 
     reply = services.ask_llm(request.question, rows, request.session_id)
 
