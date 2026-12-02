@@ -136,6 +136,23 @@ def pick_chunks(question: str, chunks: list, top_n: int = 3):
     picked = [c for score, c in scored[:top_n] if score > 0]
     return picked or chunks[:top_n]
 
+def ask_llm_stream(question, history_list, session_id):
+    messages = [{"role": "system", "content": "你是个跑单小助手，回答简洁"}]
+    for row in history_list:
+        messages.append({"role": row[0], "content": row[1]})
+
+    stream = client.chat.completions.create(
+        model="deepseek-chat",
+        messages=messages,
+        temperature=0.8,
+        stream=True,
+    )
+    for chunk in stream:
+        if not chunk.choices:
+            continue
+        msg = chunk.choices[0].delta.content
+        if msg:
+            yield msg
 
 def ask_llm(question: str, history_list: list, session_id: str) -> str:
     try:
