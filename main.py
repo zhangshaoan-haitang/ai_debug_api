@@ -1,3 +1,5 @@
+import asyncio
+
 from dotenv import load_dotenv
 from starlette.responses import HTMLResponse
 
@@ -23,20 +25,25 @@ app = FastAPI()
 database.init_access_keys()
 
 import time
-from collections import defaultdict
+from collections import defaultdict, deque
+import threading
+_lock = threading.Lock()
 
-_hits = defaultdict(list)  # {ip: [时间戳, 时间戳, ...]}
+_hits = defaultdict(deque)  # {ip: [时间戳, 时间戳, ...]}
 LIMIT = 10  # 每个 IP 每分钟最多 10 次
 WINDOW = 60  # 时间窗 60 秒
 
 
 def rate_limited(ip: str) -> bool:
     now = time.time()
-    _hits[ip] = [t for t in _hits[ip] if now - t < WINDOW]  # 丢掉过期的
-    if len(_hits[ip]) >= LIMIT:
-        return True
-    _hits[ip].append(now)
-    return False
+    with _lock:
+        q = _hits[ip]
+        while q and now - q[0] > WINDOW:
+            q.popleft()
+        if len(q) >= LIMIT:
+            return True
+        q.append(now)
+        return False
 
 
 API_TOKEN = os.getenv("API_TOKEN", "")
@@ -58,7 +65,7 @@ def get_index(request: Request, pw: str = ""):
         return FileResponse("index.html")
 
     # 2 带了邀请码：必须库里真有这把 key 且没过期/没吊销，才把页面发下去
-    #   （只查不消耗次数，真正的消耗发生在 POST /auth/key）
+    #   （只查不消耗次数，真正消耗发生在 POST /auth/key）
     if pw and database.key_is_valid(pw):
         return FileResponse("index.html")
 
@@ -92,12 +99,12 @@ def auth_by_key(body: KeyIn):
         return resp
 
     token = create_token("key:" + str(row["label"]))
-    resp = JSONResponse(row["label"] or "guest")
+    resp = JSONResponse({"token": token, "label": row["label"]})
     resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
 
 @app.post("/ask_ai_stream")
-def ask_ai_stream(
+async def ask_ai_stream(
     request: AskRequest,
     http_req: Request,
     authorization: str = Header(default=""),
@@ -116,18 +123,29 @@ def ask_ai_stream(
     logger.info(f"收到请求！用户ID: {request.session_id}, 问题是: {request.question[:50]}")
 
 
-
     user_id = request.session_id
     database.save_user_message(user_id, "user", request.question)
     rows = database.get_all_messages(user_id)
 
-    def gen():
+    async def gen():
         buf = []
         try:
-            for chunk in services.ask_llm_stream(request.question, rows, request.session_id):
-                if chunk:
-                    buf.append(chunk)
-                    yield chunk
+            for attempt in range(2):
+                produced = False
+                try:
+                    async for chunk in services.ask_llm_stream(request.question, rows, request.session_id):
+                        produced = True
+                        buf.append(chunk)
+                        yield chunk
+                    return
+                except Exception as e:
+                    if produced:
+                        logger .error(f"流式中途断开：{e}")
+                        raise
+                    if attempt == 1:
+                        raise
+                    logger.warning(f"第{attempt+1} 次失败，1秒后重试：{e}")
+                    await asyncio.sleep(1)
         finally:
             if buf:
                 database.save_ai_message(user_id, "assistant", "".join(buf))

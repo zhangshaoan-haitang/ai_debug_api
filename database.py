@@ -1,9 +1,6 @@
 import sqlite3
-
 from logger import logger
-
 from datetime import datetime
-
 import os
 
 DB_NAME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat.db")

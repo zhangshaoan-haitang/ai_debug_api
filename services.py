@@ -1,13 +1,26 @@
 import os
 from dotenv import load_dotenv
 load_dotenv()
-import re
+from config import CLOUD, LOCAL
 import json
 import sqlite3
 from datetime import datetime
 import functools
 from openai import OpenAI
 from logger import logger
+from openai import AsyncOpenAI
+
+def _make_async_client(cfg):
+    return AsyncOpenAI(
+        api_key=cfg["api_key"],
+        base_url=cfg["base_url"],
+        timeout=60.0,
+        max_retries=1,
+    )
+
+
+cloud_async = _make_async_client(CLOUD)
+local_async = _make_async_client(LOCAL)
 
 client = OpenAI(
     base_url = "https://api.deepseek.com",
@@ -135,24 +148,50 @@ def pick_chunks(question: str, chunks: list, top_n: int = 3):
 
     picked = [c for score, c in scored[:top_n] if score > 0]
     return picked or chunks[:top_n]
+async def _stream(client, cfg, messages, session_id):
+    stream = await client.chat.completions.create(
+        model=cfg["model"],
+        messages=messages,
+        temperature=cfg.get("temperature", 0.8),
+        stream=True,
+        stream_options={"include_usage": True},
+    )
+    usage = None
+    async for chunk in stream:
+        if getattr(chunk, "usage", None):
+            usage = chunk.usage
+        if not chunk.choices:
+            continue
+        delta = chunk.choices[0].delta.content
+        if delta:
+            yield delta
+    if usage:
+        p, c = usage.prompt_tokens, usage.completion_tokens
+        yuan = p / 1_000_000 * 2 + c / 1_000_000 * 8
+        logger.info(f"COST session_id={session_id} prompt={p} completion={c} yuan={yuan:.4f}")
 
-def ask_llm_stream(question, history_list, session_id):
+
+async def ask_llm_stream(question, history_list: list, session_id):
     messages = [{"role": "system", "content": "你是个跑单小助手，回答简洁"}]
     for row in history_list:
         messages.append({"role": row[0], "content": row[1]})
+    messages.append({"role": "user", "content": question})
 
-    stream = client.chat.completions.create(
-        model="deepseek-chat",
-        messages=messages,
-        temperature=0.8,
-        stream=True,
-    )
-    for chunk in stream:
-        if not chunk.choices:
-            continue
-        msg = chunk.choices[0].delta.content
-        if msg:
-            yield msg
+    started = False
+    try:
+        async for d in _stream(cloud_async, CLOUD, messages, session_id):
+            started = True
+            yield d
+    except Exception as e:
+        logger.warning(f"云端失败: {e}")
+
+        if started:
+            yield "\n\n[网络中断，请重试]"
+            return
+
+        logger.info("切本地模型")
+        async for d in _stream(local_async, LOCAL, messages, session_id):
+            yield d
 
 def ask_llm(question: str, history_list: list, session_id: str) -> str:
     try:

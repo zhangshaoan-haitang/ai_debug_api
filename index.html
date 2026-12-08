@@ -183,7 +183,8 @@
   if (!pw) return;
 
   // 已经有票就不再消耗一次 key 的使用次数，只把地址栏的参数抹掉
-  if (sessionStorage.getItem("jwt")) {
+  const savedJwt = sessionStorage.getItem("jwt");
+  if (savedJwt && savedJwt !== "undefined") {
     location.replace("/");
     return;
   }
