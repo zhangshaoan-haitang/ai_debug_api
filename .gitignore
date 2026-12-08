@@ -7,3 +7,5 @@ venv/
 *.log
 deploy.py
 *.bak
+async_test.py
+attack_test.py
