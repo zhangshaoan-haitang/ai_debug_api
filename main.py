@@ -1,20 +1,15 @@
-import asyncio
+import asyncio, os, database, services
 
 from dotenv import load_dotenv
 from starlette.responses import HTMLResponse
 
 from auth import create_token, verify_token
-from fastapi.responses import FileResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
-import  os
-import json
-from datetime import datetime
+from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
+
 from schemas import AskRequest, LoginRequest, KeyIn
 from logger import logger
-import database
-import services
+
 from fastapi import FastAPI, Request, Header, HTTPException
-from fastapi.responses import JSONResponse
 
 
 load_dotenv()
@@ -75,6 +70,12 @@ def get_index(request: Request, pw: str = ""):
         status_code=403,
     )
 
+@app.get("/health")
+def health():
+    return {"ok": True, "time": int(time.time())}
+
+
+
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 GUEST_PASSWORD = os.getenv("GUEST_PASSWORD", "")
 
@@ -90,6 +91,7 @@ def login(body:LoginRequest):
     resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
 
+
 @app.post("/auth/key")
 def auth_by_key(body: KeyIn):
     row = database.check_key(body.pw)
@@ -102,6 +104,7 @@ def auth_by_key(body: KeyIn):
     resp = JSONResponse({"token": token, "label": row["label"]})
     resp.set_cookie("token", token, httponly=True, samesite="lax", max_age=7 * 86400)
     return resp
+
 
 @app.post("/ask_ai_stream")
 async def ask_ai_stream(
