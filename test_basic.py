@@ -24,7 +24,7 @@ def test_乱码票必须被拒():
 
 def test_无效邀请码返回401():
     r = client.post("/auth/key", json={"pw": "绝对不存在的key"})
-    assert r.status_code == 401
+    assert r.status_code == 999
 
 
 def test_限流第11次被拒():
