@@ -1,30 +1,49 @@
-import logging
 import os
+import logging
+from logging.handlers import RotatingFileHandler
+from contextvars import ContextVar
+
+LOG_FILE = os.getenv("LOG_FILE", "app.log")
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
+
+_request_id = ContextVar("request_id", default="-")
+
+
+class RequestIdFilter(logging.Filter):
+    def filter(self, record):
+        record.request_id = _request_id.get()
+        return True
+
+
+def set_request_id(rid: str):
+    _request_id.set(rid)
+
 
 def setup_logger():
-    # 1. 创建一个日志记录器，名字叫 "MyAIApp"
     logger = logging.getLogger("MyAIApp")
-    logger.setLevel(logging.INFO) # 设置最低记录级别为 INFO
+    logger.setLevel(LOG_LEVEL)
+    if logger.handlers:
+        return logger
 
-    # 防止多次调用导致重复打印
-    if not logger.handlers:
-        # 2. 定义日志格式：时间 - 级别 - 文件名:行号 - 信息
-        formatter = logging.Formatter(
-            '%(asctime)s - %(levelname)s - %(filename)s:%(lineno)d - %(message)s'
-        )
+    fmt = logging.Formatter(
+        "%(asctime)s - %(levelname)s - %(request_id)s - "
+        "%(filename)s:%(lineno)d - %(message)s"
+    )
 
-        # 3. 创建一个输出到控制台（终端）的 Handler
-        console_handler = logging.StreamHandler()
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+    # 文件：5MB 一个，最多留 3 个旧的，编码固定 utf-8
+    fh = RotatingFileHandler(
+        LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+    )
+    fh.setFormatter(fmt)
+    fh.addFilter(RequestIdFilter())
+    logger.addHandler(fh)
 
-        # 4. 创建一个输出到文件（app.log）的 Handler
-        # encoding="utf-8" 必须要加，防止 Windows 下中文乱码
-        file_handler = logging.FileHandler("app.log", encoding="utf-8")
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
+    # 控制台
+    sh = logging.StreamHandler()
+    sh.setFormatter(fmt)
+    sh.addFilter(RequestIdFilter())
+    logger.addHandler(sh)
 
     return logger
 
-# 实例化一个全局的 logger 对象，这样别的文件直接 import 就能用
 logger = setup_logger()
