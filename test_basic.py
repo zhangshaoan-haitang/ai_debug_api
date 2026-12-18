@@ -40,4 +40,3 @@ def test_健康检查():
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["ok"] is True
-    assert False, "CI red check"
