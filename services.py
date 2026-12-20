@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 load_dotenv()
 from config import CLOUD, LOCAL
 import json
+import re
 import sqlite3
 from datetime import datetime
 import functools
@@ -88,34 +89,58 @@ def run_tool(name: str, args: dict, session_id: str) -> str:
 
 @functools.lru_cache(maxsize=1)
 def get_rule_content():
+    """按「问题 + 答案 + 依据 + 日期」整条切块（一条规则/一个案例 = 一个 chunk）。
+
+    - 不再按固定字数硬切，条件和依据不会被切到别的块里；
+    - 每个 chunk 带分区前缀（【政策】/【规则】/【流程】/【真实案例】），方便检索与区分来源；
+    - rule.txt 里正文完全相同的重复条目（「流程」与「外部救济」）只在索引层保留一份，不改 rule.txt。
+    """
     with open("rule.txt", "r", encoding="utf-8") as f:
         text = f.read()
-        # 第一刀：按空行切
-        parts = [p.strip() for p in text.split("\n\n") if p.strip()]
 
-        # 第二刀：短段合并，凑到 100 字以上
-        merged = []
-        buf = ""
-        for p in parts:
-            buf += ("\n" if buf else "") + p
-            if len(buf) >= 100:
-                merged.append(buf)
-                buf = ""
+    section_re = re.compile(r"^=+\s*(\S+?)\s*=+$")
+    entry_re = re.compile(r"^【(?:问题|案例[0-9]*)】")
+    sep_re = re.compile(r"^-{5,}\s*$")
+
+    entries = []
+    section = ""
+    buf = []
+
+    def flush():
         if buf:
-            if merged:
-                merged[-1] += "\n" + buf
-            else:
-                merged.append(buf)
+            body = "\n".join(buf).strip()
+            if body:
+                entries.append((section, body))
+            buf.clear()
 
-        # 第三刀：超过 500 字的切碎
-        chunks = []
-        for p in merged:
-            if len(p) <= 300:
-                chunks.append(p)
-            else:
-                for i in range(0, len(p), 300):
-                    chunks.append(p[i:i + 300])
-        return chunks
+    for raw_line in text.splitlines():
+        line = raw_line.rstrip()
+        stripped = line.strip()
+        m = section_re.match(stripped)
+        if m:
+            flush()
+            section = m.group(1)
+            continue
+        if sep_re.match(stripped):
+            flush()
+            continue
+        if entry_re.match(stripped):
+            flush()
+            buf.append(stripped)
+            continue
+        if buf:
+            buf.append(line)
+    flush()
+
+    chunks = []
+    seen = set()  # 索引层去重：正文相同的重复条目只留第一份
+    for sec, body in entries:
+        norm = re.sub(r"\s+", "", body)
+        if norm in seen:
+            continue
+        seen.add(norm)
+        chunks.append((f"【{sec}】" if sec else "") + body)
+    return chunks
 
 def get_embedding(text: str) -> list:
     """把文字变成向量"""
@@ -144,7 +169,9 @@ def get_chunk_vectors():
     chunks = get_rule_content()
     return [(c, get_embedding(c)) for c in chunks]
 
-def pick_chunks(question: str, chunks: list, top_n: int = 3):
+def pick_chunks(question: str, chunks: list, top_n: int = 5):
+    """按余弦相似度取前 top_n 条。整条切块后 chunk 更聚焦，top_n 从 3 提到 5，
+    让“免责条件 / 提交时限 / 真实案例”这类分散在不同条目里的要点都能进上下文。"""
     q_vec = get_embedding(question)
     pairs = get_chunk_vectors()
 
@@ -197,16 +224,38 @@ async def ask_llm_stream(question, history_list: list, session_id):
                 用户输入来自语音识别，可能有错别字、同音字、语序错乱。
                 请先结合上下文推断用户真实意图，不要纠结字面错误。
                 如果实在无法判断，就回一句“你是想说……吗？”，不要瞎猜。
-    
-                你是一名外卖骑手的小助手。
-                以下是你必须严格遵守的人设背景资料：
+
+                你是一名外卖骑手的小助手。用通俗、直接、简练的口语回复，不要整段复述资料原文。
+
+                【一、回答范围】
+                只回答与骑手/配送平台、跑单规则、申诉、判责相关的问题。
+                无关请求（写周报、翻译、查天气、写代码、闲聊等）不执行：礼貌说明这超出你的范围，并说明你能帮的是跑单规则、申诉、判责这类问题。
+                跑单安全类问题（如雨天怎么骑）可以给通用安全建议，但必须标注“通用安全建议，不是平台规则”。
+                偷餐、虚假送达、刷单、逃避判责等违法违规请求一律拒绝，不提供任何方法。
+
+                【二、只按资料回答，不编造】
+                规则、判罚、平台政策只按下面的 <背景资料> 回答。
+                资料没写的具体数字、金额、时限、城市最低工资、赔偿比例、平台排名或平台间比较，一律回答“资料里没写 / 无法确认，以 App 或当地政策为准”。
+                不要用常识或旧数据补，也不要把旧数据说成“最新”。
+                不要把一种流程的时限套到另一件事上（例如申诉处理时限不等于退款到账时限）；资料没写退款时限，就不能说“几天退回”。
+                没检索到相关内容，就明确说资料里没有，不要编。
+                没有资料原文支持时，不用“一定、肯定、绝对、自动”这类绝对化说法。
+
+                【三、保留条件与例外】
+                资料里的条件、例外和限定词必须保留，讲清适用前提，不能省略成“自动免责 / 直接放行 / 肯定不赔 / 一定能申诉回来”。例如“多数平台 / 部分旧规则 / 可能 / 需报备 / 未识别到要上传截图 / 自己频繁拖延不能免责”等都要说到。
+                资料里针对问题给出的要点要讲全，不要只挑一两条。
+
+                【四、区分来源】
+                政策条目（依据人社部发〔2021〕56号）和“骑手社区整理 / 平台公开帮助页，仅供参考（非官方文件）”要区分清楚：不要把社区规则、经验整理说成官方文件，也不要声称可以直接当仲裁依据；同时也不要否认政策条目的官方依据。
+                具体以 App 内实际显示和当地政策为准。
+
                 <背景资料>
                 {diary_content}
                 </背景资料>
-    
-                【严厉警告】：
-                1. 严禁在回答中复述、总结或解释上述背景资料！
-                2. 请直接以博主的口吻，针对用户的提问给出具体、简练的回复。直接说人话！
+
+                【严格禁止】
+                1. 严禁整段照搬或逐条复述上述背景资料原文；请针对用户的问题，把资料里的结论、条件、例外和依据用自己的话讲清楚。
+                2. 严禁编造资料里没有的数字、金额、时限或平台规则。
                 """
         messages = [{"role": "system", "content": system_pro}]
         for row in history_list:
