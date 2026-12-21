@@ -10,3 +10,4 @@ deploy.py
 async_test.py
 attack_test.py
 .mcp.json
+.claude/
