@@ -1,0 +1,95 @@
+﻿case,seq,ip,token,session_id,status,elapsed_ms,llm_calls_after,llm_delta,retry_after,rl_limit,rl_remaining,rl_reset,detail
+under_limit,1,198.51.100.31,A,loadtest-under_limit-1,200,96.7,1,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,2,198.51.100.31,A,loadtest-under_limit-2,200,74.1,2,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,3,198.51.100.31,A,loadtest-under_limit-3,200,51.2,3,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,4,198.51.100.31,A,loadtest-under_limit-4,200,64.5,4,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,5,198.51.100.31,A,loadtest-under_limit-5,200,65.7,5,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,6,198.51.100.31,A,loadtest-under_limit-6,200,67.9,6,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,7,198.51.100.31,A,loadtest-under_limit-7,200,67.8,7,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,8,198.51.100.31,A,loadtest-under_limit-8,200,64.6,8,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+under_limit,9,198.51.100.31,A,loadtest-under_limit-9,200,68.5,9,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,1,198.51.100.32,A,loadtest-over_limit-1,200,73.2,10,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,2,198.51.100.32,A,loadtest-over_limit-2,200,66.4,11,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,3,198.51.100.32,A,loadtest-over_limit-3,200,74.5,12,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,4,198.51.100.32,A,loadtest-over_limit-4,200,66.4,13,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,5,198.51.100.32,A,loadtest-over_limit-5,200,52.2,14,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,6,198.51.100.32,A,loadtest-over_limit-6,200,64.6,15,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,7,198.51.100.32,A,loadtest-over_limit-7,200,75.0,16,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,8,198.51.100.32,A,loadtest-over_limit-8,200,66.3,17,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,9,198.51.100.32,A,loadtest-over_limit-9,200,67.0,18,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,10,198.51.100.32,A,loadtest-over_limit-10,200,66.5,19,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+over_limit,11,198.51.100.32,A,loadtest-over_limit-11,429,3.1,19,0,60,10,0,60,请求太频繁，歇一分钟再来
+over_limit,12,198.51.100.32,A,loadtest-over_limit-12,429,2.9,19,0,60,10,0,60,请求太频繁，歇一分钟再来
+iso_same_ip_other_user,13,198.51.100.32,A,loadtest-iso_same_ip_other_user-13,200,60.6,20,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_same_ip_other_user,14,198.51.100.32,A,loadtest-iso_same_ip_other_user-14,429,4.7,20,0,59,10,0,59,请求太频繁，歇一分钟再来
+same_user_diff_ip,15,198.51.100.33,B,loadtest-same_user_diff_ip-15,429,3.5,20,0,60,10,0,60,请求太频繁，歇一分钟再来
+same_user_diff_xff,16,198.51.100.34,B,loadtest-same_user_diff_xff-16,429,2.4,20,0,60,10,0,60,请求太频繁，歇一分钟再来
+same_user_new_token,18,198.51.100.35,"A2(new JWT, same sub)",loadtest-same_user_new_token-18,429,3.4,20,0,59,10,0,59,请求太频繁，歇一分钟再来
+same_user_two_sessions,1,198.51.100.31,C,loadtest-session-C-1,200,75.9,21,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,2,198.51.100.33,C,loadtest-session-C-2,200,68.9,22,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,3,198.51.100.31,C,loadtest-session-C-1,200,65.0,23,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,4,198.51.100.33,C,loadtest-session-C-2,200,73.9,24,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,5,198.51.100.31,C,loadtest-session-C-1,200,66.6,25,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,6,198.51.100.33,C,loadtest-session-C-2,200,67.2,26,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,7,198.51.100.31,C,loadtest-session-C-1,200,66.3,27,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,8,198.51.100.33,C,loadtest-session-C-2,200,60.6,28,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,9,198.51.100.31,C,loadtest-session-C-1,200,72.2,29,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,10,198.51.100.33,C,loadtest-session-C-2,200,67.9,30,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+same_user_two_sessions,11,198.51.100.31,C,loadtest-session-C-3,429,4.5,30,0,60,10,0,60,请求太频繁，歇一分钟再来
+iso_user_D,1,198.51.100.33,D,loadtest-iso_user_D-1,200,68.9,31,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,2,198.51.100.33,D,loadtest-iso_user_D-2,200,59.7,32,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,3,198.51.100.33,D,loadtest-iso_user_D-3,200,65.8,33,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,4,198.51.100.33,D,loadtest-iso_user_D-4,200,66.3,34,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,5,198.51.100.33,D,loadtest-iso_user_D-5,200,65.9,35,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,6,198.51.100.33,D,loadtest-iso_user_D-6,200,68.2,36,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,7,198.51.100.33,D,loadtest-iso_user_D-7,200,65.9,37,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,8,198.51.100.33,D,loadtest-iso_user_D-8,200,67.3,38,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,9,198.51.100.33,D,loadtest-iso_user_D-9,200,65.9,39,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,10,198.51.100.33,D,loadtest-iso_user_D-10,200,65.5,40,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,1,198.51.100.33,E,loadtest-iso_user_E-1,200,66.8,41,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,2,198.51.100.33,E,loadtest-iso_user_E-2,200,66.2,42,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,3,198.51.100.33,E,loadtest-iso_user_E-3,200,60.9,43,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,4,198.51.100.33,E,loadtest-iso_user_E-4,200,73.6,44,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,5,198.51.100.33,E,loadtest-iso_user_E-5,200,65.9,45,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,6,198.51.100.33,E,loadtest-iso_user_E-6,200,65.9,46,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,7,198.51.100.33,E,loadtest-iso_user_E-7,200,66.7,47,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,8,198.51.100.33,E,loadtest-iso_user_E-8,200,66.5,48,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,9,198.51.100.33,E,loadtest-iso_user_E-9,200,66.5,49,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_E,10,198.51.100.33,E,loadtest-iso_user_E-10,200,68.1,50,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+iso_user_D,11,198.51.100.33,D,loadtest-iso_user_D-11,429,3.9,50,0,59,10,0,59,请求太频繁，歇一分钟再来
+iso_user_E,11,198.51.100.33,E,loadtest-iso_user_E-11,429,3.5,50,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,1,198.51.100.36,F,loadtest-conc-0,200,195.3,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,2,198.51.100.36,F,loadtest-conc-1,429,92.1,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,3,198.51.100.36,F,loadtest-conc-2,200,180.4,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,4,198.51.100.36,F,loadtest-conc-3,429,93.3,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,5,198.51.100.36,F,loadtest-conc-4,429,93.3,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,6,198.51.100.36,F,loadtest-conc-5,200,244.9,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,7,198.51.100.36,F,loadtest-conc-6,200,177.0,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,8,198.51.100.36,F,loadtest-conc-7,200,287.5,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,9,198.51.100.36,F,loadtest-conc-8,429,87.8,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,10,198.51.100.36,F,loadtest-conc-9,200,159.9,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,11,198.51.100.36,F,loadtest-conc-10,429,90.9,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,12,198.51.100.36,F,loadtest-conc-11,429,91.7,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,13,198.51.100.36,F,loadtest-conc-12,200,184.8,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,14,198.51.100.36,F,loadtest-conc-13,200,217.9,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,15,198.51.100.36,F,loadtest-conc-14,429,85.3,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,16,198.51.100.36,F,loadtest-conc-15,429,86.9,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,17,198.51.100.36,F,loadtest-conc-16,429,91.1,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,18,198.51.100.36,F,loadtest-conc-17,200,209.4,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+concurrency,19,198.51.100.36,F,loadtest-conc-18,429,80.1,60,0,60,10,0,60,请求太频繁，歇一分钟再来
+concurrency,20,198.51.100.36,F,loadtest-conc-19,200,215.4,60,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+auth_401_no_bucket,1,198.51.100.34,G,loadtest-auth_401_no_bucket-1,200,67.9,61,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,0,198.51.100.31,L,loadtest-sliding-0,200,75.9,62,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+recovery,19,198.51.100.35,B,loadtest-recovery-19,429,3.7,62,0,30,10,0,30,请求太频繁，歇一分钟再来
+sliding,1,198.51.100.31,L,loadtest-sliding-1,200,67.5,63,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,2,198.51.100.31,L,loadtest-sliding-2,200,65.9,64,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,3,198.51.100.31,L,loadtest-sliding-3,200,67.3,65,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,4,198.51.100.31,L,loadtest-sliding-4,200,66.8,66,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,5,198.51.100.31,L,loadtest-sliding-5,200,67.8,67,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,6,198.51.100.31,L,loadtest-sliding-6,200,66.2,68,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,7,198.51.100.31,L,loadtest-sliding-7,200,67.2,69,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,8,198.51.100.31,L,loadtest-sliding-8,200,66.5,70,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,9,198.51.100.31,L,loadtest-sliding-9,200,64.6,71,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+sliding,10,198.51.100.31,L,loadtest-sliding-10,429,4.7,71,0,10,10,0,10,请求太频繁，歇一分钟再来
+sliding,11,198.51.100.31,L,loadtest-sliding-11,200,64.2,72,1,,,,,（mock 回复）超时申诉要点：报备、留证据。
+recovery,20,198.51.100.35,B,loadtest-recovery-20,200,67.0,73,1,,,,,（mock 回复）超时申诉要点：报备、留证据。

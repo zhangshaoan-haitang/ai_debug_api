@@ -1,0 +1,20 @@
+﻿case,description,ip,concurrency,requests,2xx,429,5xx,other,first_429_at,reset_after_s,llm_calls_delta,pass,notes
+under_limit_N-1,单 IP 连续 9 次（< 阈值 10）,198.51.100.11,1,9,9,0,0,0,,,9,PASS,
+over_limit_N+2,单 IP 连续 12 次：前 10 次 200，第 11 次起 429,198.51.100.12,1,12,10,2,0,0,11,,10,PASS,first_429_at=11 即第 N+1 次开始被拒
+same_ip_other_token_blocked,同一 IP 换另一个已鉴权用户(token B) 再发 1 次 → 仍 429（按 IP 不按用户）,198.51.100.12,1,1,0,1,0,0,1,,0,PASS,
+isolation_ipA_threshold,IP A 发满阈值 10 次（此时 IP_OVER 已被封）,198.51.100.13,1,10,10,0,0,0,,,10,PASS,
+isolation_ipB_threshold,IP B 用同一个用户(token A) 发满阈值 10 次 → 不受 IP A / IP_OVER 影响,198.51.100.14,1,10,10,0,0,0,,,10,PASS,
+isolation_ipA_over,IP A 第 11 次 → 429,198.51.100.13,1,1,0,1,0,0,1,,0,PASS,
+isolation_ipB_over,IP B 第 11 次 → 429,198.51.100.14,1,1,0,1,0,0,1,,0,PASS,
+concurrency_20_same_ip,同一新 IP 用 Barrier 同时发 20 个请求：最多放行 10 个,198.51.100.15,20,20,10,10,0,0,,,10,PASS,并发下放行 10 个（阈值 10），其余 10 个 429；LLM 调用增量 10
+health_not_limited_new_ip,新 IP 连续 GET /health 15 次 → 全部 200，不受限流,198.51.100.16,1,15,15,0,0,0,,,0,PASS,
+health_exempt_on_blocked_ip,已被 429 的 IP 再 GET /health → 仍 200（/health 豁免）,198.51.100.12,1,1,1,0,0,0,,,0,PASS,
+ask_ai_route_missing,POST /ask_ai（任务里提到的另一条路由）→ 404：仓库里没有该路由，不存在限流之说,198.51.100.16,1,1,0,0,0,1,,,0,PASS,只有 POST /ask_ai_stream 存在并受限流；/ask_ai 未实现
+xff_header_ignored,连接 IP 固定、每次换不同的 X-Forwarded-For（11 次）→ 仍在第 11 次 429：应用层不读 XFF，按 TCP 对端 IP 计,198.51.100.18,1,11,10,1,0,0,11,,10,PASS,TestClient 不经过 uvicorn 的 ProxyHeadersMiddleware；线上用 uvicorn 默认 proxy_headers 时是否采信 XFF 取决于反代是否在受信列表内
+sliding_t0_single,滑动窗口证明：t=0 发 1 次 → 200,198.51.100.17,1,1,1,0,0,0,,,1,PASS,
+mid_window_still_blocked,被拒后等到第 30 秒（窗口中点）再发 1 次 → 仍 429（未提前重置）,198.51.100.12,1,1,0,1,0,0,1,,0,PASS,
+sliding_t50_nine,t=50s 再发 9 次（窗口内共 10 次）→ 全部 200,198.51.100.17,1,9,9,0,0,0,,,9,PASS,
+sliding_t50_over,t=50s 第 11 次 → 429（窗口满）,198.51.100.17,1,1,0,1,0,0,1,,0,PASS,
+sliding_partial_release_61s,t≈61.5s 再发 1 次 → 200：t=0 的 1 条已滚出窗口、t=50s 的 9 条仍在 → 证明是滑动窗口而非固定窗口,198.51.100.17,1,1,1,0,0,0,,61.5,1,PASS,若为从 t=50s 起算的固定窗口，此时应仍被拒；实际放行，reset_after_s=61.5（自 t=0 起）
+recovery_after_window,触顶封禁后等满一个窗口（约 60+1.5 秒）再发 1 次 → 200 恢复,198.51.100.12,1,1,1,0,0,0,,64.7,1,PASS,reset_after_s≈64.7（自 IP_OVER 首次请求起算）
+cost_429_no_llm,429 请求不触发 LLM、不写库、无 COST 日志：核对 LLM 计数 / DB 行数 / 日志行数,,1,0,0,0,0,0,,,0,PASS,LLM 总调用=71，/ask_ai_stream 2xx=71，429 数=18（其中触发 LLM 的=0），history 表行数=142（应为 2×2xx=142），“收到请求”日志=71，COST 日志=0

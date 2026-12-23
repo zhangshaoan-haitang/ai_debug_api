@@ -1,0 +1,28 @@
+﻿case,description,user,concurrency,requests,2xx,429,5xx,other,first_429_at,reset_after_s,llm_calls_delta,pass,notes
+under_limit_N-1,用户 A 在 IP1 连续 9 次（< 阈值 10）→ 全部 200,A,1,9,9,0,0,0,,,9,PASS,
+over_limit_N+2,用户 B 在 IP2 连续 12 次：前 10 次 200，第 11 次起 429,B,1,12,10,2,0,0,11,,10,PASS,first_429_at=11 即第 N+1 次开始被拒
+429_headers_retry_after,第 11 次的 429 响应带 Retry-After(≈60 整数秒) + X-RateLimit-Limit/Remaining/Reset,B,1,1,0,1,0,0,1,,0,PASS,Retry-After=60 Limit=10 Remaining=0 Reset=60 body='请求太频繁，歇一分钟再来'
+same_ip_other_user_ok,同一 IP2 上用户 B 已打满，用户 A 再发 1 次 → 200（按用户隔离，不是按 IP）,A,1,1,1,0,0,0,,,1,PASS,
+same_ip_other_user_A_over,用户 A 在同一 IP2 第 11 次 → 429（自己的桶满了，与 B 无关）,A,1,1,0,1,0,0,1,,0,PASS,
+same_user_diff_ip_429,用户 B 换到 IP3 再发 1 次 → 429（同一用户换 IP 共用额度）,B,1,1,0,1,0,0,1,,0,PASS,
+same_user_xff_429,用户 B 换 IP4 并带伪造的 X-Forwarded-For → 仍 429（XFF 不参与分桶）,B,1,1,0,1,0,0,1,,0,PASS,
+same_user_new_token_429,用户 A 换一枚新签发的 token（同一 sub、不同 JWT 字符串）再发 1 次 → 仍 429（桶按 sub 不按 token 字符串）,A,1,1,0,1,0,0,1,,0,PASS,
+same_user_two_sessions_10,用户 C 交替用两个 session_id、在 IP1/IP3 之间切换，发 10 次 → 全 200,C,1,10,10,0,0,0,,,10,PASS,
+same_user_two_sessions_11_over,用户 C 第 11 次（又换了一个 session_id）→ 429：session_id 不影响分桶,C,1,1,0,1,0,0,1,,0,PASS,
+isolation_userD_threshold,用户 D 在 IP3 发满 10 次 → 全 200,D,1,10,10,0,0,0,,,10,PASS,
+isolation_userE_same_ip_threshold,同一 IP3 上用户 E 也发满 10 次 → 全 200（与 D 互不影响）,E,1,10,10,0,0,0,,,10,PASS,
+isolation_userD_over,用户 D 第 11 次 → 429,D,1,1,0,1,0,0,1,,0,PASS,
+isolation_userE_over,用户 E 第 11 次 → 429,E,1,1,0,1,0,0,1,,0,PASS,
+concurrency_20_same_user,同一用户 F 用 Barrier 同时发 20 个请求：最多放行 10 个,F,20,20,10,10,0,0,,,10,PASS,并发下放行 10 个（阈值 10），其余 10 个 429（全部带 Retry-After=True）；LLM 调用增量 10
+health_not_limited,连续 GET /health 15 次 → 全部 200，不受限流,,1,15,15,0,0,0,,,0,PASS,
+health_exempt_on_blocked_user_ip,用户 A 已满桶的 IP1 上 GET /health → 仍 200（/health 豁免）,,1,1,1,0,0,0,,,0,PASS,
+ask_ai_route_missing,POST /ask_ai → 404：仓库里没有该路由（只有 /ask_ai_stream）,,1,1,0,0,0,1,,,0,PASS,不新开 /ask_ai；仅记录其不存在
+unauthenticated_401_no_bucket,无 token 5 次 + 假 token 1 次 → 全 401；随后新用户 G 首次请求 → 200（401 不占任何用户桶）,,1,7,1,0,0,6,,,1,PASS,未登录/鉴权失败交给 401，不进用户桶
+sliding_t0_single,滑动窗口证明：用户 L 在 t=0 发 1 次 → 200,L,1,1,1,0,0,0,,,1,PASS,
+mid_window_429_retry_after_decreases,被拒后等到第 30 秒（窗口中点）再发 1 次 → 仍 429，Retry-After 从 60 降到 30,B,1,1,0,1,0,0,1,,0,PASS,Retry-After 初始 60s → 中点 30s，说明它按最早一条记录出窗的剩余时间动态计算
+sliding_t50_nine,t=50s 用户 L 再发 9 次（窗口内共 10 次）→ 全部 200,L,1,9,9,0,0,0,,,9,PASS,
+sliding_t50_over,t=50s 用户 L 第 11 次 → 429（窗口满），Retry-After≈10 秒（t=0 那条还剩 ~10s 出窗）,L,1,1,0,1,0,0,1,,0,PASS,Retry-After=10（t=0 的那条 ~10s 后滑出窗口）
+sliding_partial_release_61s,t≈61.5s 用户 L 再发 1 次 → 200：t=0 的 1 条已滚出窗口、t=50s 的 9 条仍在 → 证明是滑动窗口,L,1,1,1,0,0,0,,61.5,1,PASS,若为从 t=50s 起算的固定窗口，此时应仍被拒；实际放行，reset_after_s=61.5（自 t=0 起）
+recovery_after_window,用户 B 封禁后等满一个窗口（约 60+ 秒）再发 1 次 → 200 恢复,B,1,1,1,0,0,0,,64.8,1,PASS,reset_after_s≈64.8（自用户 B 首次请求起算）
+bucket_keys_are_users,检查 main._hits 的 key：应全部是 user:<sub>，不含任何测试 IP,,1,0,0,0,0,0,,,0,PASS,"keys=['user:loadtest-user-B', 'user:loadtest-user-L'] | ip_like=[] | non_user=[]"
+cost_429_no_llm,429 请求不触发 LLM、不写库、无 COST 日志：核对 LLM 计数 / DB 行数 / 日志行数,,1,0,0,0,0,0,,,0,PASS,LLM 总调用=73，/ask_ai_stream 2xx=73，429 数=21（其中触发 LLM 的=0），history 表行数=146（应为 2×2xx=146），“收到请求”日志=73，COST 日志=0

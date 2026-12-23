@@ -1,0 +1,105 @@
+--- services.py (第二轮结束)
++++ services.py (第三轮：仅检索/分块)
+@@ -4,6 +4,7 @@
+ load_dotenv()
+ from config import CLOUD, LOCAL
+ import json
++import re
+ import sqlite3
+ from datetime import datetime
+ import functools
+@@ -88,34 +89,58 @@
+ 
+ @functools.lru_cache(maxsize=1)
+ def get_rule_content():
++    """按「问题 + 答案 + 依据 + 日期」整条切块（一条规则/一个案例 = 一个 chunk）。
++
++    - 不再按固定字数硬切，条件和依据不会被切到别的块里；
++    - 每个 chunk 带分区前缀（【政策】/【规则】/【流程】/【真实案例】），方便检索与区分来源；
++    - rule.txt 里正文完全相同的重复条目（「流程」与「外部救济」）只在索引层保留一份，不改 rule.txt。
++    """
+     with open("rule.txt", "r", encoding="utf-8") as f:
+         text = f.read()
+-        # 第一刀：按空行切
+-        parts = [p.strip() for p in text.split("\n\n") if p.strip()]
+-
+-        # 第二刀：短段合并，凑到 100 字以上
+-        merged = []
+-        buf = ""
+-        for p in parts:
+-            buf += ("\n" if buf else "") + p
+-            if len(buf) >= 100:
+-                merged.append(buf)
+-                buf = ""
++
++    section_re = re.compile(r"^=+\s*(\S+?)\s*=+$")
++    entry_re = re.compile(r"^【(?:问题|案例[0-9]*)】")
++    sep_re = re.compile(r"^-{5,}\s*$")
++
++    entries = []
++    section = ""
++    buf = []
++
++    def flush():
+         if buf:
+-            if merged:
+-                merged[-1] += "\n" + buf
+-            else:
+-                merged.append(buf)
+-
+-        # 第三刀：超过 500 字的切碎
+-        chunks = []
+-        for p in merged:
+-            if len(p) <= 300:
+-                chunks.append(p)
+-            else:
+-                for i in range(0, len(p), 300):
+-                    chunks.append(p[i:i + 300])
+-        return chunks
++            body = "\n".join(buf).strip()
++            if body:
++                entries.append((section, body))
++            buf.clear()
++
++    for raw_line in text.splitlines():
++        line = raw_line.rstrip()
++        stripped = line.strip()
++        m = section_re.match(stripped)
++        if m:
++            flush()
++            section = m.group(1)
++            continue
++        if sep_re.match(stripped):
++            flush()
++            continue
++        if entry_re.match(stripped):
++            flush()
++            buf.append(stripped)
++            continue
++        if buf:
++            buf.append(line)
++    flush()
++
++    chunks = []
++    seen = set()  # 索引层去重：正文相同的重复条目只留第一份
++    for sec, body in entries:
++        norm = re.sub(r"\s+", "", body)
++        if norm in seen:
++            continue
++        seen.add(norm)
++        chunks.append((f"【{sec}】" if sec else "") + body)
++    return chunks
+ 
+ def get_embedding(text: str) -> list:
+     """把文字变成向量"""
+@@ -144,7 +169,9 @@
+     chunks = get_rule_content()
+     return [(c, get_embedding(c)) for c in chunks]
+ 
+-def pick_chunks(question: str, chunks: list, top_n: int = 3):
++def pick_chunks(question: str, chunks: list, top_n: int = 5):
++    """按余弦相似度取前 top_n 条。整条切块后 chunk 更聚焦，top_n 从 3 提到 5，
++    让“免责条件 / 提交时限 / 真实案例”这类分散在不同条目里的要点都能进上下文。"""
+     q_vec = get_embedding(question)
+     pairs = get_chunk_vectors()
+ 

@@ -1,0 +1,111 @@
+diff --git a/main.py b/main.py
+index 32eef3a..8acfc8f 100644
+--- a/main.py
++++ b/main.py
+@@ -22,24 +22,66 @@ database.init_access_keys()
+ 
+ import time
+ from collections import defaultdict, deque
++import math
+ import threading
+ _lock = threading.Lock()
+ 
+-_hits = defaultdict(deque)  # {ip: [时间戳, 时间戳, ...]}
+-LIMIT = 10  # 每个 IP 每分钟最多 10 次
+-WINDOW = 60  # 时间窗 60 秒
++# 限流：按【鉴权用户】分桶，不是按 IP / session_id / 原始 token 字符串。
++# 桶 key = 验签后 token 里的 sub（/login 签的是 "web-user"，邀请码 /auth/key 签的是 "key:<label>"）：
++# 同一用户重新登录拿新 token、换 IP、换 session_id、带不带 X-Forwarded-For，都还是同一个桶。
++_hits = {}  # {用户: deque([monotonic 时间戳, ...])}，单进程内存计数（多 worker 会各算各的 → N×LIMIT）
++LIMIT = 10  # 每个用户每分钟最多 10 次（10 次 / WINDOW 秒，滑动窗口）
++WINDOW = 60  # 时间窗 60 秒（滑动窗口）
++_last_sweep = 0.0
+ 
+ 
+-def rate_limited(ip: str) -> bool:
+-    now = time.time()
++def _prune(q, now: float) -> None:
++    """弹出已经滑出窗口的时间戳（严格大于 WINDOW 才算过期）。"""
++    while q and now - q[0] > WINDOW:
++        q.popleft()
++
++
++def _sweep_expired(now: float) -> None:
++    """清理整桶都已过期（或空）的用户 key，避免字典随历史用户数一直变大。"""
++    stale = [k for k, q in _hits.items() if not q or now - q[-1] > WINDOW]
++    for k in stale:
++        _hits.pop(k, None)
++
++
++def rate_limit_hit(user: str) -> tuple:
++    """记一次请求并判断是否超限。
++
++    返回 (limited, retry_after, remaining, reset)：
++    - limited=True 表示这次被拒，这次不计入窗口；
++    - retry_after：滑动窗口下最早那条记录滑出窗口还需多少秒（整数，向上取整，至少 1）；
++    - remaining：本窗口内还剩多少次；
++    - reset：距窗口里最早一条滑出的秒数（向上取整）。
++    计时用 time.monotonic()，不受系统墙钟回拨影响；过期空桶会被清理，字典不会随用户数无限变大。
++    """
++    global _last_sweep
++    now = time.monotonic()
+     with _lock:
+-        q = _hits[ip]
+-        while q and now - q[0] > WINDOW:
+-            q.popleft()
++        if now - _last_sweep > WINDOW:   # 每过一个窗口顺手扫一次过期空 key
++            _sweep_expired(now)
++            _last_sweep = now
++        q = _hits.get(user)
++        if q is None:
++            q = deque()
++            _hits[user] = q
++        _prune(q, now)
+         if len(q) >= LIMIT:
+-            return True
++            # 窗口满：这次不计入，只给出最早一条滑出窗口还需的秒数
++            wait = max(1, int(math.ceil(WINDOW - (now - q[0]))))
++            return True, wait, 0, wait
+         q.append(now)
+-        return False
++        reset = int(math.ceil(max(0.0, WINDOW - (now - q[0]))))
++        return False, 0, LIMIT - len(q), reset
++
++
++def rate_limited(user: str) -> bool:
++    """兼容旧调用：只返回是否被限（内部按用户桶计数）。"""
++    limited, _retry, _remaining, _reset = rate_limit_hit(user)
++    return limited
+ 
+ 
+ API_TOKEN = os.getenv("API_TOKEN", "")
+@@ -175,11 +217,26 @@ async def ask_ai_stream(
+     bearer = authorization[7:] if authorization.startswith("Bearer ") else ""
+     token = bearer or http_req.cookies.get("token", "")
+ 
+-    if not verify_token(token):
++    payload = verify_token(token)
++    if not payload:
+         raise HTTPException(status_code=401, detail="未授权或登录已过期")
+ 
+-    if rate_limited(http_req.client.host):
+-        raise HTTPException(status_code=429, detail="请求太频繁，歇一分钟再来")
++    # 限流按【鉴权后的用户】分桶：用 token 里验签过的 sub（同一个用户换 token / 换 IP / 换 session_id 都是同一个桶）。
++    # 不按 IP（client.host / X-Forwarded-For），不按 session_id，也不按会过期的原始 token 字符串；
++    # 验签失败已在上面 401 返回，不会进任何用户桶。
++    rl_user = "user:" + str(payload.get("sub"))
++    limited, retry_after, remaining, reset = rate_limit_hit(rl_user)
++    if limited:
++        raise HTTPException(
++            status_code=429,
++            detail="请求太频繁，歇一分钟再来",
++            headers={
++                "Retry-After": str(retry_after),           # 最早一条记录滑出窗口还需的整数秒
++                "X-RateLimit-Limit": str(LIMIT),
++                "X-RateLimit-Remaining": "0",
++                "X-RateLimit-Reset": str(reset),
++            },
++        )
+ 
+     logger.info(f"收到请求！用户ID: {request.session_id}, 问题是: {request.question[:50]}")
+ 
