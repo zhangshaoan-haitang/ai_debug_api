@@ -4,7 +4,7 @@ WORKDIR /build
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -i https://mirrors.cloud.tencent.com/pypi/simple -r requirements.txt
 
 # 第二段：干净运行
 FROM python:3.12-slim
@@ -15,7 +15,7 @@ COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # 建普通用户，别用 root 跑
-RUN useradd -m appuser
+RUN useradd -m appuser && chown appuser:appuser /app
 COPY --chown=appuser:appuser . .
 USER appuser
 

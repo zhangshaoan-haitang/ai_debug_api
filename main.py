@@ -1,3 +1,4 @@
+from ratelimit import rate_limit_hit_redis
 import asyncio, os, database, services, sqlite3
 
 from dotenv import load_dotenv
@@ -48,39 +49,9 @@ def _sweep_expired(now: float) -> None:
         _hits.pop(k, None)
 
 
-def rate_limit_hit(user: str) -> tuple:
-    """记一次请求并判断是否超限。
-
-    返回 (limited, retry_after, remaining, reset)：
-    - limited=True 表示这次被拒，这次不计入窗口；
-    - retry_after：滑动窗口下最早那条记录滑出窗口还需多少秒（整数，向上取整，至少 1）；
-    - remaining：本窗口内还剩多少次；
-    - reset：距窗口里最早一条滑出的秒数（向上取整）。
-    计时用 time.monotonic()，不受系统墙钟回拨影响；过期空桶会被清理，字典不会随用户数无限变大。
-    """
-    global _last_sweep
-    now = time.monotonic()
-    with _lock:
-        if now - _last_sweep > WINDOW:   # 每过一个窗口顺手扫一次过期空 key
-            _sweep_expired(now)
-            _last_sweep = now
-        q = _hits.get(user)
-        if q is None:
-            q = deque()
-            _hits[user] = q
-        _prune(q, now)
-        if len(q) >= LIMIT:
-            # 窗口满：这次不计入，只给出最早一条滑出窗口还需的秒数
-            wait = max(1, int(math.ceil(WINDOW - (now - q[0]))))
-            return True, wait, 0, wait
-        q.append(now)
-        reset = int(math.ceil(max(0.0, WINDOW - (now - q[0]))))
-        return False, 0, LIMIT - len(q), reset
-
-
 def rate_limited(user: str) -> bool:
     """兼容旧调用：只返回是否被限（内部按用户桶计数）。"""
-    limited, _retry, _remaining, _reset = rate_limit_hit(user)
+    limited, _retry, _remaining, _reset = rate_limit_hit_redis(user)
     return limited
 
 
@@ -225,7 +196,7 @@ async def ask_ai_stream(
     # 不按 IP（client.host / X-Forwarded-For），不按 session_id，也不按会过期的原始 token 字符串；
     # 验签失败已在上面 401 返回，不会进任何用户桶。
     rl_user = "user:" + str(payload.get("sub"))
-    limited, retry_after, remaining, reset = rate_limit_hit(rl_user)
+    limited, retry_after, remaining, reset = rate_limit_hit_redis(rl_user)
     if limited:
         raise HTTPException(
             status_code=429,
