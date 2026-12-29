@@ -27,9 +27,10 @@ def run_agent(
     question: str,
     max_steps: int = 4,
     token_budget: int = 6000,
+    client: Any = None,
 ) -> dict[str, Any]:
     """受控 Agent 循环：返回 {ok, answer, steps, total_tokens, trace, stop_reason}。"""
-    client = _make_client()
+    client = client or _make_client()
     tools = get_openai_tools()
     messages: list[dict[str, Any]] = [
         {"role": "system", "content": _SYSTEM_PROMPT},
