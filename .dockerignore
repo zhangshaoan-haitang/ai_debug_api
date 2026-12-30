@@ -5,3 +5,7 @@ __pycache__/
 chat.db
 .git/
 attack_test.py
+*.db
+*.log
+deploy.py
+.claude
