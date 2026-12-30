@@ -12,12 +12,12 @@ import uuid
 from logger import logger, set_request_id
 
 from fastapi import FastAPI, Request, Header, HTTPException, Response
-
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
 database.init_db()
-
+database.init_sessions()
 app = FastAPI()
 database.init_access_keys()
 
@@ -241,19 +241,61 @@ async def ask_ai_stream(
 
     return StreamingResponse(gen(), media_type="text/plain; charset=utf-8")
 
-    reply = services.ask_llm(request.question, rows, request.session_id)
 
-    logger.info(reply)
-
-
-    database.save_ai_message(user_id,"assistant", reply)
+class SessionTitleIn(BaseModel):
+    title: str = Field(default="新对话", min_length=1, max_length=50)
 
 
+def _require_owner_id(request: Request) -> str:
+    """只从已验签的 JWT sub 取 owner_id，支持 Cookie 和 Bearer 两种方式。"""
+    token = request.cookies.get("token")
+    if not token:
+        auth_header = request.headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+    payload = verify_token(token) if token else None
+    if not payload or not payload.get("sub"):
+        raise HTTPException(status_code=401, detail="未登录或登录已过期")
+    return str(payload["sub"])
 
-    return {"reply": reply, "history": rows}
+
+@app.post("/sessions", status_code=201)
+def api_create_session(request: Request, body: SessionTitleIn | None = None):
+    owner_id = _require_owner_id(request)
+    title = body.title if body else "新对话"
+    return database.create_session(owner_id, title)
 
 
+@app.get("/sessions")
+def api_list_sessions(request: Request):
+    owner_id = _require_owner_id(request)
+    return {"sessions": database.list_sessions(owner_id)}
 
+
+@app.get("/sessions/{session_id}/messages")
+def api_get_session_messages(session_id: str, request: Request):
+    owner_id = _require_owner_id(request)
+    sess = database.get_session_owned(session_id, owner_id)
+    if not sess:
+        raise HTTPException(status_code=404, detail="会话不存在")
+    rows = database.get_all_messages(session_id)
+    return {"session": sess, "messages": [{"role": r, "content": c} for r, c in rows]}
+
+
+@app.patch("/sessions/{session_id}")
+def api_rename_session(session_id: str, body: SessionTitleIn, request: Request):
+    owner_id = _require_owner_id(request)
+    if not database.rename_session(session_id, owner_id, body.title):
+        raise HTTPException(status_code=404, detail="会话不存在")
+    return {"ok": True}
+
+
+@app.delete("/sessions/{session_id}")
+def api_delete_session(session_id: str, request: Request):
+    owner_id = _require_owner_id(request)
+    if not database.delete_session(session_id, owner_id):
+        raise HTTPException(status_code=404, detail="会话不存在")
+    return {"ok": True}
 
 
 
