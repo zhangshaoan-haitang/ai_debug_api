@@ -1,103 +1,173 @@
 <!doctype html>
 <!-- 电路小助手页面骨架，提供会话、输入、实验台、凭证弹窗和备案入口，交互逻辑由外部脚本绑定。 -->
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#fbf4ea">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f7fc">
   <meta name="description" content="电路小助手，学习电阻网络、滤波器与理想运放，交互查看原理图和频率响应。">
   <title>电路小助手</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ee782f'/%3E%3Cpath d='M4 18h6l4-10 5 16 3-6h6' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='52%25' stop-color='%237c3aed'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M4 18h6l4-10 5 16 3-6h6' fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/circuit/ui.css">
   <script src="/circuit/ui.js" defer></script>
 </head>
 <body>
   <header class="mast">
     <div class="brand">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#ec752e"/><path d="M7 21h6l5-12 6 22 4-10h5" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8"/></svg>
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="transparent"/>
+        <path d="M7 21h6l5-12 6 22 4-10h5" fill="none" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.8"/>
+      </svg>
       电路小助手
     </div>
-    <div class="history">
+    <div class="top-actions">
       <select id="sessions" aria-label="切换会话"><option value="">当前会话</option></select>
-      <button id="new-chat" class="plain" type="button"><span>＋</span> 新对话</button>
+      <button id="new-chat" class="top-btn primary-ghost" type="button">＋ 新对话</button>
+      <button id="toggle-focus" class="top-btn" type="button" title="收起或展开左侧问答面板">⤢ 专注实验台</button>
+      <button id="toggle-theme" class="top-btn" type="button" title="切换浅色或深色外观">🌙 深色</button>
     </div>
   </header>
+
   <nav id="mobile-tabs" aria-label="工作区">
-    <button data-page="chat" aria-pressed="true">电路问答</button>
-    <button data-page="lab" aria-pressed="false">实验台</button>
+    <button data-page="chat" aria-pressed="true" type="button">电路问答</button>
+    <button data-page="lab" aria-pressed="false" type="button">实验台</button>
   </nav>
-  <main id="workspace" data-page="chat">
+
+  <main id="workspace" data-page="chat" data-focus="split">
     <section class="chatbox card" aria-label="电路问答">
-      <div class="chat-heading"><h2>电路问答</h2><span class="soft">课程助教</span></div>
+      <div class="chat-heading">
+        <h2>电路问答</h2>
+        <span class="badge-pill">课程助教</span>
+      </div>
+
       <div id="chat" role="log" aria-live="polite">
         <section id="intro">
-          <svg class="spark" viewBox="0 0 56 48" fill="none" aria-hidden="true"><path d="M8 15h20l7 8h13M8 32h14l7-9m-8-8 7-8h13" stroke="currentColor" stroke-width="2.4"/><g stroke="currentColor" stroke-width="2.3" fill="var(--paper)"><circle cx="8" cy="15" r="3.8"/><circle cx="8" cy="32" r="3.8"/><circle cx="48" cy="23" r="3.8"/><circle cx="41" cy="7" r="3.8"/></g></svg>
+          <svg class="spark" viewBox="0 0 56 48" fill="none" aria-hidden="true">
+            <path d="M8 15h20l7 8h13M8 32h14l7-9m-8-8 7-8h13" stroke="currentColor" stroke-width="2.3"/>
+            <g stroke="currentColor" stroke-width="2.2" fill="var(--surface)">
+              <circle cx="8" cy="15" r="3.8"/><circle cx="8" cy="32" r="3.8"/>
+              <circle cx="48" cy="23" r="3.8"/><circle cx="41" cy="7" r="3.8"/>
+            </g>
+          </svg>
           <h1>想试试哪种电路？</h1>
-          <p>写下题目和元件值，或从一个例子开始。</p>
+          <p>直接描述题目与元件数值，或点选下方常见电路开始：</p>
           <div class="examples">
-            <button data-question="设计截止频率约 1kHz 的 RC 低通滤波器（用 E24 标称阻容）"><b>设计 1 kHz 低通滤波器</b><small>选用 E24 标称阻容</small></button>
-            <button data-question="12 V 分压，上臂 R1=10kΩ，下臂 R2=20kΩ，接负载 RL=1kΩ，求带载输出电压。"><b>分压器接入负载后</b><small>求带载输出电压</small></button>
-            <button data-question="串联 RLC，R=10Ω，L=10mH，C=1μF，求谐振频率。"><b>寻找串联 RLC 谐振点</b><small>查看幅频和相频响应</small></button>
-            <button data-question="理想运放的虚短、虚断是什么意思？分别需要什么条件？"><b>怎样理解虚短和虚断？</b><small>查阅课程笔记</small></button>
+            <button type="button" data-question="设计截止频率约 1kHz 的 RC 低通滤波器（用 E24 标称阻容）">
+              <span class="ex-main"><b>设计 1 kHz 低通滤波器</b><small>选用 E24 标称阻容</small></span>
+              <span class="ex-arrow">↗</span>
+            </button>
+            <button type="button" data-question="12 V 分压，上臂 R1=10kΩ，下臂 R2=20kΩ，接负载 RL=1kΩ，求带载输出电压。">
+              <span class="ex-main"><b>分压器接入负载后</b><small>求带载输出电压与压降</small></span>
+              <span class="ex-arrow">↗</span>
+            </button>
+            <button type="button" data-question="串联 RLC，R=10Ω，L=10mH，C=1μF，求谐振频率。">
+              <span class="ex-main"><b>寻找串联 RLC 谐振点</b><small>查看幅频、相频与品质因数 Q</small></span>
+              <span class="ex-arrow">↗</span>
+            </button>
+            <button type="button" data-question="理想运放的虚短、虚断是什么意思？分别需要什么条件？">
+              <span class="ex-main"><b>怎样理解虚短和虚断？</b><small>查阅课程笔记</small></span>
+              <span class="ex-arrow">↗</span>
+            </button>
           </div>
         </section>
       </div>
+
       <form id="composer">
         <textarea maxlength="600" id="text" rows="2" placeholder="例如 R=1kΩ、C=100nF，求低通截止频率" aria-label="输入电路问题"></textarea>
-        <div><small>Enter 发送 · Shift + Enter 换行</small><button id="send" type="submit" aria-label="发送问题"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div>
+        <div class="composer-bar">
+          <small>Enter 发送 · Shift + Enter 换行</small>
+          <button id="send" type="submit" aria-label="发送问题">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+          </button>
+        </div>
       </form>
     </section>
+
     <section class="lab card" aria-label="电路实验台">
-      <div class="lab-header">
-        <div><span class="dot"></span><h2>实验台</h2><span id="mode" class="soft">AC</span></div>
-        <select id="template" aria-label="电路模板">
-          <option value="rc_lowpass">RC 低通滤波器</option>
-          <option value="rc_highpass">RC 高通滤波器</option>
-          <option value="rlc_series">串联 RLC 电路</option>
-          <option value="voltage_divider">电阻分压器</option>
-          <option value="inverting_amp">反相放大器</option>
-          <option value="non_inverting_amp">同相放大器</option>
-        </select>
-      </div>
-      <div id="notice" role="status" aria-live="polite"></div>
-      <div id="experiment" aria-busy="true">
-        <div class="upper">
-          <div class="diagram">
-            <span class="caption">原理图</span>
-            <svg id="schema" viewBox="0 0 450 230" role="img" aria-label="当前电路原理图"></svg>
-          </div>
-          <section class="tune">
-            <div class="section-head"><h3>元件参数</h3><button id="reset" class="text-button">重置</button></div>
-            <div id="sliders"></div>
-            <p id="live" role="status">正在加载模板…</p>
-          </section>
+      <div class="lab-top">
+        <div class="lab-title">
+          <span class="dot"></span>
+          <h2>实验台</h2>
+          <span id="mode">AC</span>
         </div>
+        <div class="circuit-pills" role="tablist" aria-label="电路模板">
+          <button type="button" data-template="rc_lowpass" aria-pressed="true">RC 低通</button>
+          <button type="button" data-template="rc_highpass" aria-pressed="false">RC 高通</button>
+          <button type="button" data-template="rlc_series" aria-pressed="false">串联 RLC</button>
+          <button type="button" data-template="voltage_divider" aria-pressed="false">电阻分压</button>
+          <button type="button" data-template="inverting_amp" aria-pressed="false">反相放大</button>
+          <button type="button" data-template="non_inverting_amp" aria-pressed="false">同相放大</button>
+        </div>
+      </div>
+
+      <div id="notice" role="status" aria-live="polite"></div>
+
+      <div id="experiment" aria-busy="true">
+        <div class="diagram">
+          <div class="diagram-bar">
+            <span>原理图</span>
+            <span class="diagram-hint">点击图中元件可快速定位调节</span>
+          </div>
+          <svg id="schema" viewBox="0 0 450 220" role="img" aria-label="当前电路原理图"></svg>
+        </div>
+
+        <section class="tune">
+          <div class="section-head">
+            <h3>元件参数</h3>
+            <div class="head-meta">
+              <span id="live" role="status">正在加载模板…</span>
+              <button id="reset" class="link-btn" type="button">↺ 重置全部</button>
+            </div>
+          </div>
+          <div id="sliders"></div>
+        </section>
+
         <section class="results">
-          <div class="section-head"><h3>仿真结果</h3><span id="status"></span></div>
+          <div class="section-head">
+            <h3>仿真结果</h3>
+            <span id="status"></span>
+          </div>
           <table id="metrics" aria-label="仿真结果"></table>
           <p id="warnings"></p>
         </section>
+
         <section id="frequency">
-          <div class="section-head">
-            <h3>频率响应</h3>
-            <div class="switch"><button data-axis="gain_db" aria-pressed="true">幅频</button><button data-axis="phase_deg" aria-pressed="false">相频</button></div>
+          <div class="freq-bar">
+            <div class="freq-left">
+              <h3>频率响应</h3>
+              <div id="readout"></div>
+            </div>
+            <div class="freq-controls">
+              <button id="snap-center" class="link-btn" type="button" title="光标回到截止或谐振频率点">⌖ 特征点</button>
+              <div class="switch">
+                <button type="button" data-axis="gain_db" aria-pressed="true">幅频</button>
+                <button type="button" data-axis="phase_deg" aria-pressed="false">相频</button>
+              </div>
+            </div>
           </div>
-          <div id="plot"><svg id="bode" viewBox="0 0 720 210" tabindex="0" role="img" aria-label="波特图，左右方向键逐点读取"></svg></div>
-          <div id="readout"></div>
+          <div id="plot">
+            <svg id="bode" viewBox="0 0 720 220" tabindex="0" role="img" aria-label="波特图，左右方向键逐点读取"></svg>
+          </div>
         </section>
+
         <div id="dc-note" hidden></div>
       </div>
     </section>
   </main>
+
   <footer class="beian">
     <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">苏ICP备2026103120号-1</a>
     <a href="https://beian.mps.gov.cn/#/query/webSearch?code=32060202003209" target="_blank" rel="noreferrer">苏公网安备32060202003209号</a>
   </footer>
+
   <dialog id="gate" aria-labelledby="gate-title">
-    <form id="gate-form"><h2 id="gate-title">请输入访问密码</h2>
+    <form id="gate-form">
+      <h2 id="gate-title">请输入访问密码</h2>
       <input id="pwd" type="password" autocomplete="current-password" aria-label="访问密码" required>
-      <p id="gate-msg" role="alert"></p><button class="primary">进入</button>
+      <p id="gate-msg" role="alert"></p>
+      <button class="primary" type="submit">进入</button>
     </form>
   </dialog>
 </body>
