@@ -7,6 +7,7 @@ from circuit_tools import parse_quantity
 from circuit_engine.solver import format_display
 
 SYSTEM_PROMPT = """你是电路工程师和电路课助教。先说明假设与缺失条件，再选择工具。
+单纯问候或询问功能时，直接简短回应，不举带数值的例子，不调工具。问候后附有问题时按实际问题处理。
 概念题调用 search_knowledge 并引用章节。数值题必须调用 simulate_circuit，禁止口算或自行换算单位，
 只能引用工具 display。标称设计先仿真理论值，再仿真 E24 并解释偏差。错参根据反馈纠正。
 比较分压器空载与带载时，用相同的 vin、r1、r2 分别调用两次 simulate_circuit。
@@ -102,6 +103,15 @@ def design_plan(question):
         ("simulate_circuit", {"template": name, "params": params, "stage": stage})
         for stage in ("ideal", "e24")
     ]
+
+
+def social_reply(question):
+    """只匹配完整寒暄或功能询问，不能用问候前缀绕过数值校验。"""
+    text = question.strip(" \t\n，,。.!！?？~～").casefold()
+    if re.fullmatch(r"(?:电路小助手[，, ]*)?(?:你好|您好|哈喽|嗨|在吗|hello|hi)[呀啊吗嘛]?", text):
+        return "你好！我是电路小助手。你可以问我电路原理，也可以发来接线和元件参数，我们一起看看仿真结果。"
+    if text in {"你是谁", "你能做什么", "你能干什么", "你有什么功能", "介绍一下你自己"}:
+        return "我是电路小助手，可以解释电路原理、计算分压、设计滤波器，还能分析串联谐振和理想运放。你想先试哪一种？"
 
 
 def needs_numbers(question):

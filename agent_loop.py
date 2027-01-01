@@ -13,7 +13,7 @@ from circuit_dispatch import CloudFirst, ModelsUnavailable
 from circuit_local import Local
 from circuit_policy import (
     SYSTEM_PROMPT as _SYSTEM_PROMPT, design_plan, labelled_circuit, needs_numbers, numeric_answer,
-    example_for, precheck, validate_source,
+    example_for, precheck, social_reply, validate_source,
 )
 
 
@@ -107,6 +107,10 @@ def _run_agent(question, max_steps, token_budget, client):
                 unsafe = needs_numbers(question) or bool(
                     re.search(r"<(?:svg|script|html)|```|\d+(?:\.\d+)?\s*(?:[kMmunµμ]?(?:Hz|Ω|V|A|F|H|dB)|%)",
                               msg.content or "", re.I))
+                if unsafe and (greeting := social_reply(question)):
+                    return {"ok": True, "answer": greeting, "steps": step,
+                            "total_tokens": total_tokens, "trace": trace,
+                            "stop_reason": "social_fallback"}
                 if references and not needs_numbers(question):
                     hit = references[0]
                     source = f"《{hit['source']}》· {hit['section']}"

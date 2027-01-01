@@ -119,6 +119,22 @@ def test_tool_error_does_not_switch_model(providers):
     local.assert_not_called()
 
 
+@pytest.mark.parametrize("question", ["你好", "您好！", "Hi", "你能做什么？"])
+def test_greeting_with_numeric_example(question, providers):
+    cloud, _ = providers
+    cloud.return_value = _make_resp("你好！例如可以设计 1 kHz 低通滤波器。")
+    reply = agent_loop.run_agent(question)
+    assert reply["ok"] and "电路小助手" in reply["answer"]
+    assert "example" not in reply and "kHz" not in reply["answer"]
+    assert reply["model_trace"][0]["provider"] == "DeepSeek"
+
+
+def test_greeting_prefix_does_not_disable_guard():
+    client = _FakeClient([_make_resp("输出为 9 V")])
+    reply = agent_loop.run_agent("你好，R=1kΩ，C=100nF，求 RC 低通截止频率", client=client)
+    assert reply["stop_reason"] == "unverified"
+
+
 def test_max_steps_stops_loop():
     """护栏 1：模型无限调工具时，必须在 max_steps 处强制刹住。"""
     loop_resp = _make_resp(
