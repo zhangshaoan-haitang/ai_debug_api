@@ -1,4 +1,4 @@
-"""建立共用日志器，用上下文变量绑定请求编号，同时输出到控制台和按大小滚动的日志文件。"""
+"""建立共用日志器，用上下文变量绑定请求编号，输出到控制台并可选写入轮转文件。"""
 
 import os
 import logging
@@ -32,20 +32,24 @@ def setup_logger():
         "%(filename)s:%(lineno)d - %(message)s"
     )
 
-    # 文件：5MB 一个，最多留 3 个旧的，编码固定 utf-8
-    fh = RotatingFileHandler(
-        LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
-    )
-    fh.setFormatter(fmt)
-    fh.addFilter(RequestIdFilter())
-    logger.addHandler(fh)
+    stream = logging.StreamHandler()
+    stream.setFormatter(fmt)
+    stream.addFilter(RequestIdFilter())
+    logger.addHandler(stream)
 
-    # 控制台
-    sh = logging.StreamHandler()
-    sh.setFormatter(fmt)
-    sh.addFilter(RequestIdFilter())
-    logger.addHandler(sh)
-
+    # 容器交给 Docker 轮转。开发机文件目录不可写时也能保留控制台诊断。
+    if LOG_FILE and LOG_FILE != "-":
+        try:
+            file_handler = RotatingFileHandler(
+                LOG_FILE, maxBytes=5 * 1024 * 1024, backupCount=3, encoding="utf-8"
+            )
+        except OSError:
+            logger.warning("无法创建文件日志，继续使用控制台输出")
+        else:
+            file_handler.setFormatter(fmt)
+            file_handler.addFilter(RequestIdFilter())
+            logger.addHandler(file_handler)
     return logger
+
 
 logger = setup_logger()

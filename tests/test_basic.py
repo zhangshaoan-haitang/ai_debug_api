@@ -40,3 +40,24 @@ def test_健康检查():
     r = client.get("/health")
     assert r.status_code == 200
     assert r.json()["ok"] is True
+
+
+def test_logging_without_writable_file(monkeypatch):
+    import logging
+    from unittest.mock import Mock
+    import logger
+
+    factory = Mock(side_effect=PermissionError())
+    monkeypatch.setattr(logger, "RotatingFileHandler", factory)
+    for path in ("-", "unwritable"):
+        target = logging.Logger("isolated")
+        with monkeypatch.context() as patch:
+            patch.setattr(logger, "LOG_FILE", path)
+            patch.setattr(logging, "getLogger", lambda *args: target)
+            assert logger.setup_logger() is target
+            assert logger.setup_logger() is target
+            assert len(target.handlers) == 1
+            assert isinstance(target.handlers[0], logging.StreamHandler)
+            if path == "-":
+                factory.assert_not_called()
+    factory.assert_called_once()

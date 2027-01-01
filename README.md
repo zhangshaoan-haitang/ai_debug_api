@@ -19,7 +19,7 @@ if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -D
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
 ```
 
-使用浏览器访问 http://127.0.0.1:8000/health 检查数据库连通性。部署时避免代理记录邀请链接中的查询参数。生产环境在容器外持久化 SQLite 文件和日志，使用服务器已有的私有配置。Compose 用于本地多进程联调。
+使用浏览器访问 http://127.0.0.1:8000/health 检查数据库连通性。部署时避免代理记录邀请链接中的查询参数。生产环境在容器外持久化 SQLite 文件，由 Docker 轮转控制台日志，使用服务器已有的私有配置。Compose 用于本地多进程联调。
 
 ## 请求路径
 

@@ -22,6 +22,8 @@ COPY --chown=appuser:appuser circuit_engine/ circuit_engine/
 COPY --chown=appuser:appuser circuit_kb/ circuit_kb/
 COPY --chown=appuser:appuser static/ static/
 USER appuser
+# 容器仅向标准错误输出，避免依赖宿主机文件所有者。
+ENV LOG_FILE=-
 
 EXPOSE 8000
 
