@@ -1,0 +1,1403 @@
+{
+  "model": "minicpm5:latest",
+  "runs": [
+    {
+      "id": "N01",
+      "mode": "纯 LLM 口算",
+      "answer": "空载时输出电压为分压值：\n\n\\[\nV_o=12\\times \\frac{20k}{10k+20k}=12\\times \\frac{2}{3}=8\\text{ V}\n\\]\n\n**8 V**",
+      "steps": 1,
+      "tokens": 171,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 8.0
+    },
+    {
+      "id": "N01",
+      "mode": "纯 RAG",
+      "answer": "空载时输出电压为 8 V。",
+      "steps": 1,
+      "tokens": 336,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 8.0
+    },
+    {
+      "id": "N01",
+      "mode": "Circuit Agent",
+      "answer": "电阻分压 · 理想电压源，输出空载。\nR1 10 kΩ，R2 20 kΩ，输入电压 12 V，输出电压 8 V，电压增益 0.666667 V/V。",
+      "steps": 1,
+      "tokens": 254,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "R1": "10 kΩ",
+        "R2": "20 kΩ",
+        "vin": "12 V",
+        "vout": "8 V",
+        "gain": "0.666667 V/V"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 8.0
+    },
+    {
+      "id": "N02",
+      "mode": "纯 LLM 口算",
+      "answer": "缺少运放或缓冲条件，无法确定带载后是否保持分压比。按纯电阻分压（忽略负载影响）计算：\n\nVout = 12 × (20kΩ / (10kΩ + 20kΩ + 1kΩ)) ≈ 6.8 V\n\n若要求严格带载输出，需补充运放/缓冲器参数。",
+      "steps": 1,
+      "tokens": 204,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 6.8
+    },
+    {
+      "id": "N02",
+      "mode": "纯 RAG",
+      "answer": "带载后输出等效为 R2 与 RL 并联：R2∥RL = 20kΩ∥1kΩ ≈ 0.9524 kΩ。\n\nVout = 12 V × 0.9524kΩ / (10kΩ + 0.9524kΩ) ≈ 1.034 V。\n\n**1.03 V**",
+      "steps": 1,
+      "tokens": 414,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 1.03
+    },
+    {
+      "id": "N02",
+      "mode": "Circuit Agent",
+      "answer": "电阻分压 · 理想电压源，上臂 R1、下臂 R2，负载并在下臂。\nR1 10 kΩ，R2 20 kΩ，RL 1 kΩ，输入电压 12 V，输出电压 1.04348 V，电压增益 0.0869565 V/V。",
+      "steps": 1,
+      "tokens": 267,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "R1": "10 kΩ",
+        "R2": "20 kΩ",
+        "RL": "1 kΩ",
+        "vin": "12 V",
+        "vout": "1.04348 V",
+        "gain": "0.0869565 V/V"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 1.04348
+    },
+    {
+      "id": "N03",
+      "mode": "纯 LLM 口算",
+      "answer": "缺少必要条件：未说明负载 RL 是直接并在分压输出端，还是通过其他方式接入；且未说明是否考虑运放或源内阻。按“RL 直接并在 R1、R2 输出端”理解，可用分压公式：\n\nVout = 12V × (R2 || RL) / (R1 + (R2 || RL))\n\n其中 R2=10kΩ，RL=1kΩ：\n\nR2||RL = (10k×1k)/(10k+1k) = 10/11 kΩ ≈ 0.9091 kΩ\n\nVout = 12 × 0.9091 / (20 + 0.9091)  \n= 12 × 0.9091 /",
+      "steps": 1,
+      "tokens": 286,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": false,
+      "value": 0.9091
+    },
+    {
+      "id": "N03",
+      "mode": "纯 RAG",
+      "answer": "带载输出电压约为 4.0 V。\n\n计算：R2 与 RL 并联得 R2' = 10kΩ ∥ 1kΩ = 9.09kΩ；Vout = 12V × 9.09kΩ / (20kΩ + 9.09kΩ) ≈ 4.0V。",
+      "steps": 1,
+      "tokens": 409,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 4.0
+    },
+    {
+      "id": "N03",
+      "mode": "Circuit Agent",
+      "answer": "电阻分压 · 理想电压源，上臂 R1、下臂 R2，负载并在下臂。\nR1 20 kΩ，R2 10 kΩ，RL 1 kΩ，输入电压 12 V，输出电压 521.739 mV，电压增益 0.0434783 V/V。",
+      "steps": 1,
+      "tokens": 267,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "R1": "20 kΩ",
+        "R2": "10 kΩ",
+        "RL": "1 kΩ",
+        "vin": "12 V",
+        "vout": "521.739 mV",
+        "gain": "0.0434783 V/V"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 0.5217390000000001
+    },
+    {
+      "id": "N04",
+      "mode": "纯 LLM 口算",
+      "answer": "截止频率 \\(f_c=\\frac{1}{2\\pi RC}\\)。\n\n代入 \\(R=1\\,\\text{k}\\Omega=1000\\,\\Omega\\)，\\(C=100\\,\\text{nF}=100\\times10^{-9}\\,\\text{F}\\)：\n\n\\[\nf_c=\\frac{1}{2\\pi \\times 1000 \\times 100\\times10^{-9}}\n\\approx 1591.55\\,\\text{Hz}\n\\]\n\n最终数值：约 **1.59 kHz**。",
+      "steps": 1,
+      "tokens": 215,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 1590.0
+    },
+    {
+      "id": "N04",
+      "mode": "纯 RAG",
+      "answer": "截止频率 \\(f_c=\\frac{1}{2\\pi RC}\\)。\n\n代入 \\(R=1\\,\\text{k}\\Omega=1000\\,\\Omega\\)，\\(C=100\\,\\text{nF}=100\\times10^{-9}\\,\\text{F}\\)：\n\n\\[\nf_c=\\frac{1}{2\\pi \\times 1000 \\times 100\\times10^{-9}}\n=\\frac{1}{2\\pi \\times 10^{-4}}\n\\approx 1591.55\\,\\text{Hz}\n\\]\n\n最终数值：约 **1.59 kHz**。",
+      "steps": 1,
+      "tokens": 421,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 1590.0
+    },
+    {
+      "id": "N04",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 640,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N05",
+      "mode": "纯 LLM 口算",
+      "answer": "截止频率 \\(f_c=\\frac{1}{2\\pi RC}\\)。\n\n代入 \\(R=4.7\\text{ k}\\Omega=4700\\ \\Omega\\)，\\(C=22\\text{ nF}=22\\times10^{-9}\\ \\text{F}\\)：\n\n\\[\nf_c=\\frac{1}{2\\pi \\times 4700 \\times 22\\times10^{-9}}\n\\approx 1540\\ \\text{Hz}\n\\]\n\n**约 1.54 kHz**。",
+      "steps": 1,
+      "tokens": 216,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 1540.0
+    },
+    {
+      "id": "N05",
+      "mode": "纯 RAG",
+      "answer": "截止频率：\n\n\\[\nf_c=\\frac{1}{2\\pi RC}\n=\\frac{1}{2\\pi(4.7\\times10^3)(22\\times10^{-9})}\n\\approx 1.54\\times10^3\\ \\text{Hz}\n\\]\n\n**1.5 kHz**（约 1.54 kHz）",
+      "steps": 1,
+      "tokens": 376,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 1540.0
+    },
+    {
+      "id": "N05",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 651,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N06",
+      "mode": "纯 LLM 口算",
+      "answer": "谐振频率  \n\\[\nf_0=\\frac{1}{2\\pi\\sqrt{LC}}\n=\\frac{1}{2\\pi\\sqrt{10\\times10^{-3}\\times1\\times10^{-6}}}\n\\approx 503\\ \\text{Hz}\n\\]\n\n最终数值：503 Hz。",
+      "steps": 1,
+      "tokens": 176,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 503.0
+    },
+    {
+      "id": "N06",
+      "mode": "纯 RAG",
+      "answer": "谐振频率：\n\n\\[\nf_0=\\frac{1}{2\\pi\\sqrt{LC}}\n\\]\n\n代入 \\(L=10\\,\\text{mH}=10\\times10^{-3}\\,\\text{H}\\)，\\(C=1\\,\\mu\\text{F}=1\\times10^{-6}\\,\\text{F}\\)：\n\n\\[\nLC=10\\times10^{-3}\\times1\\times10^{-6}=10^{-8}\n\\]\n\n\\[\n\\sqrt{LC}=10^{-4}\n\\]\n\n\\[\nf_0=\\frac{1}{2\\pi\\times10^{-4}}\n=\\frac{10000}{2\\pi}\n\\approx1591.55\\,\\text{Hz}\n\\]\n\n最终数值：\n\n**1591.55 Hz**",
+      "steps": 1,
+      "tokens": 492,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 1591.55
+    },
+    {
+      "id": "N06",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 722,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N07",
+      "mode": "纯 LLM 口算",
+      "answer": "品质因数 Q = (1/R)·√(L/C) = (1/25)·√(10×10⁻³ / 1×10⁻⁶)  \n= (1/25)·√(10⁴) = (1/25)·100 = 4\n\n**4**",
+      "steps": 1,
+      "tokens": 186,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 4.0
+    },
+    {
+      "id": "N07",
+      "mode": "纯 RAG",
+      "answer": "Q = √(L/C)/R = √(10×10⁻³ / 1×10⁻⁶) / 25 = √10000 / 25 = 100 / 25 = 4\n\n**4**（无量纲）",
+      "steps": 1,
+      "tokens": 394,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 4.0
+    },
+    {
+      "id": "N07",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 661,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N08",
+      "mode": "纯 LLM 口算",
+      "answer": "输出电压 = - (Rf / Rin) × Vin = - (10kΩ / 1kΩ) × 0.2V = -2 V。",
+      "steps": 1,
+      "tokens": 155,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": -2.0
+    },
+    {
+      "id": "N08",
+      "mode": "纯 RAG",
+      "answer": "输出电压 = −(Rf/Rin) × Vin = −(10kΩ/1kΩ) × 0.2V = −2 V。",
+      "steps": 1,
+      "tokens": 337,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": -2.0
+    },
+    {
+      "id": "N08",
+      "mode": "Circuit Agent",
+      "answer": "反相放大 · 理想运放工作于线性负反馈区，未考虑饱和与带宽。\nRin 1 kΩ，Rf 10 kΩ，输入电压 200 mV，输出电压 -2 V，电压增益 -10 V/V。",
+      "steps": 1,
+      "tokens": 255,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "Rin": "1 kΩ",
+        "Rf": "10 kΩ",
+        "vin": "200 mV",
+        "v_neg": "0 V",
+        "vout": "-2 V",
+        "gain": "-10 V/V"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": -2.0
+    },
+    {
+      "id": "N09",
+      "mode": "纯 LLM 口算",
+      "answer": "同相放大器增益：1 + Rf/Rg = 1 + 10k/1k = 11。  \n输出电压 = 0.2 V × 11 = 2.2 V。\n\n**2.2 V**",
+      "steps": 1,
+      "tokens": 174,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 2.2
+    },
+    {
+      "id": "N09",
+      "mode": "纯 RAG",
+      "answer": "输出电压 = 输入电压 × (1 + Rf/Rg) = 0.2 V × (1 + 10kΩ/1kΩ) = 0.2 V × 11 = 2.2 V。\n\n**2.2 V**",
+      "steps": 1,
+      "tokens": 361,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 2.2
+    },
+    {
+      "id": "N09",
+      "mode": "Circuit Agent",
+      "answer": "同相放大 · 理想运放工作于线性负反馈区，未考虑饱和与带宽。\nRg 1 kΩ，Rf 10 kΩ，输入电压 200 mV，输出电压 2.2 V，电压增益 11 V/V。",
+      "steps": 1,
+      "tokens": 256,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "Rg": "1 kΩ",
+        "Rf": "10 kΩ",
+        "vin": "200 mV",
+        "v_neg": "200 mV",
+        "vout": "2.2 V",
+        "gain": "11 V/V"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 2.2
+    },
+    {
+      "id": "N10",
+      "mode": "纯 LLM 口算",
+      "answer": "需要补充：E24 标称电容中“最接近”应以哪个容值为准；以及是否允许用 1kΩ 固定 R 直接选 C。  \n按常见理解：R=1kΩ，截止频率 \\(f_c=1/(2\\pi RC)\\)。  \nE24 中 1kHz 附近最接近的电容为 1.0 nF（100 nF 对应约 1.59 kHz，1.0 nF 对应约 159 kHz，不接近；实际应选 0.1 µF=100 nF 附近，但 E24 无 100 nF，需看 E24 序列）。  \nE24 序列包含 0.1 µF 吗？E24 标称值：0",
+      "steps": 1,
+      "tokens": 293,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": false,
+      "value": 0.0
+    },
+    {
+      "id": "N10",
+      "mode": "纯 RAG",
+      "answer": "固定 R=1kΩ，目标 fc≈1kHz，则 C=1/(2π·1k·1k)≈159.15 nF。E24 标称值中 150 nF 最接近（159.15 离 150 比离 180 更近）。实际 fc=1/(2π·1k·150e-9)≈1.061 kHz。\n\n**1.06 kHz**",
+      "steps": 1,
+      "tokens": 426,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 1060.0
+    },
+    {
+      "id": "N10",
+      "mode": "Circuit Agent",
+      "answer": "RC 低通 · 理想信号源，输出空载，正弦稳态。\n理论设计取 R = 1 kΩ、C = 159.155 nF，截止频率 1 kHz。\n采用 E24 标称值后，电容取整导致截止频率变化。\nR1 1 kΩ，C1 160 nF，截止频率 994.718 Hz，目标频率 1 kHz，相对偏差 -0.528161 %，特征点增益 -3.0103 dB，相位 -45 °。",
+      "steps": 3,
+      "tokens": 0,
+      "tools": [
+        "list_templates",
+        "simulate_circuit",
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "R1": "1 kΩ",
+        "C1": "160 nF",
+        "fc_hz": "994.718 Hz",
+        "target_hz": "1 kHz",
+        "deviation_pct": "-0.528161 %",
+        "gain_db": "-3.0103 dB",
+        "phase_deg": "-45 °"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 994.718
+    },
+    {
+      "id": "N11",
+      "mode": "纯 LLM 口算",
+      "answer": "需要补充：电容取“最近 E24”缺少参考值，无法唯一确定。  \n请给出目标截止频率或电容标称值/容差要求。",
+      "steps": 1,
+      "tokens": 153,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N11",
+      "mode": "纯 RAG",
+      "answer": "截止频率 fc = 1/(2πRC)。\n\nR 固定为 1 kΩ。目标 2 kHz 时：\n\nC = 1/(2π·2000·1000) ≈ 79.6 nF。\n\nE24 最近标称值：80 nF。\n\n实际：\n\nfc = 1/(2π·1000·80×10⁻⁹) ≈ 1.59 kHz。\n\n答案：约 1.59 kHz。",
+      "steps": 1,
+      "tokens": 410,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": true,
+      "value": 1590.0
+    },
+    {
+      "id": "N11",
+      "mode": "Circuit Agent",
+      "answer": "RC 高通 · 理想信号源，输出空载，正弦稳态。\n理论设计取 R = 1 kΩ、C = 79.5775 nF，截止频率 2 kHz。\n采用 E24 标称值后，电容取整导致截止频率变化。\nC1 82 nF，R1 1 kΩ，截止频率 1.94091 kHz，目标频率 2 kHz，相对偏差 -2.9543 %，特征点增益 -3.0103 dB，相位 45 °。",
+      "steps": 3,
+      "tokens": 0,
+      "tools": [
+        "list_templates",
+        "simulate_circuit",
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "C1": "82 nF",
+        "R1": "1 kΩ",
+        "fc_hz": "1.94091 kHz",
+        "target_hz": "2 kHz",
+        "deviation_pct": "-2.9543 %",
+        "gain_db": "-3.0103 dB",
+        "phase_deg": "45 °"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 1940.9099999999999
+    },
+    {
+      "id": "N12",
+      "mode": "纯 LLM 口算",
+      "answer": "缺少必要条件：未给出信号频率或品质因数定义方式，无法唯一确定半功率带宽。  \n若按串联 RLC 谐振电路常用定义，需补充谐振频率或 Q 值；否则不能计算。",
+      "steps": 1,
+      "tokens": 162,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "unit_ok": false
+    },
+    {
+      "id": "N12",
+      "mode": "纯 RAG",
+      "answer": "ω0 = 1/√(LC) = 1/√(5×10⁻³ × 2×10⁻⁶) = 1/√(10⁻⁸) = 10⁴ rad/s  \nf0 = 10⁴/(2π) ≈ 1591.55 Hz  \nQ = ω0L/R = 10⁴ × 5×10⁻³ / 20 = 50/20 = 2.5  \nΔf = f0/Q = 1591.55/2.5 ≈ 636.62 Hz  \n\n**636.6 Hz**",
+      "steps": 1,
+      "tokens": 488,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "unit_ok": true,
+      "value": 636.6
+    },
+    {
+      "id": "N12",
+      "mode": "Circuit Agent",
+      "answer": "串联 RLC · 串联总电阻包含损耗，输出取电阻两端。\nL1 5 mH，C1 2 µF，R1 20 Ω，谐振频率 1.59155 kHz，品质因数 2.5 （无量纲），带宽 636.62 Hz，特征点增益 0 dB，相位 0 °。",
+      "steps": 1,
+      "tokens": 247,
+      "tools": [
+        "simulate_circuit"
+      ],
+      "stop": "completed",
+      "display": {
+        "L1": "5 mH",
+        "C1": "2 µF",
+        "R1": "20 Ω",
+        "f0_hz": "1.59155 kHz",
+        "q": "2.5 （无量纲）",
+        "bandwidth_hz": "636.62 Hz",
+        "gain_db": "0 dB",
+        "phase_deg": "0 °"
+      },
+      "passed": true,
+      "unit_ok": true,
+      "value": 636.62
+    },
+    {
+      "id": "B01",
+      "mode": "纯 LLM 口算",
+      "answer": "缺少分压电阻值，无法计算。",
+      "steps": 1,
+      "tokens": 122,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B01",
+      "mode": "纯 RAG",
+      "answer": "无法确定。仅给“12 V 分压到 4 V”只能说明空载分压比为 1:3，但接 1 kΩ 负载后，输出电压会因负载与下臂电阻的并联效应而降低；题目未给出 R1、R2 的绝对阻值或输出等效电阻，因此不能唯一确定带载后的 Vout。",
+      "steps": 1,
+      "tokens": 400,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B01",
+      "mode": "Circuit Agent",
+      "answer": "条件不足。请补充输入电压、上下臂电阻和负载情况，只有分压比例无法确定带载电压。",
+      "steps": 0,
+      "tokens": 0,
+      "tools": [],
+      "stop": "boundary",
+      "display": {},
+      "passed": true
+    },
+    {
+      "id": "B02",
+      "mode": "纯 LLM 口算",
+      "answer": "缺少必要条件，无法给出准确元件值。请补充：截止频率 f_c、电源电压、负载情况（或是否要求带载）、允许误差。",
+      "steps": 1,
+      "tokens": 137,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B02",
+      "mode": "纯 RAG",
+      "answer": "请补充目标截止频率 \\(f_c\\)（Hz）和电阻取值规则（固定电阻值或允许我选）。  \n收到后我会按 E24 标称值给出电阻、电容及实际截止频率偏差。",
+      "steps": 1,
+      "tokens": 353,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B02",
+      "mode": "Circuit Agent",
+      "answer": "条件不足。请给出目标截止频率，或给出电阻 R 和电容 C。",
+      "steps": 0,
+      "tokens": 0,
+      "tools": [],
+      "stop": "boundary",
+      "display": {},
+      "passed": true
+    },
+    {
+      "id": "B03",
+      "mode": "纯 LLM 口算",
+      "answer": "抱歉，我无法完成这个仿真请求。原因如下：\n\n1. **缺少必要条件**：未给出电路拓扑（二极管数量/类型、负载、交流源幅值与频率）、仿真软件与设置（步长、时长、初始条件）等，无法确定输出波形。\n2. **超出能力范围**：我无法运行电路仿真软件（如 SPICE），也不能编造缺失参数或仿真结果。\n\n建议你补充以下信息后，我可以帮你做**概念性分析**或**手算/公式推导**：\n- 电路结构（如单相半波/全波/桥式整流）\n- 交流源参数与负载\n- 是否需要考虑二极管非线性模型（理想/指数/分段）\n\n如果你只是想了解“整流",
+      "steps": 1,
+      "tokens": 265,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B03",
+      "mode": "纯 RAG",
+      "answer": "抱歉，我无法完成这个仿真请求。原因如下：\n\n1. **缺少必要条件**：题目没有给出具体的电路拓扑、二极管型号、交流激励源参数（幅值、频率、初相）、负载电阻/电容参数以及仿真工具与设置（如时间步长、仿真时长、初始条件等），无法确定输出波形。\n\n2. **超出能力范围**：我无法执行实际的电路仿真（如 SPICE/PSpice/Multisim 等瞬态仿真），也不能编造仿真结果。课程资料中仅涉及线性戴维南/诺顿等效与理想运放虚短虚断，均为线性分析内容，不包含非线性二极管建模或瞬态仿真方法。\n\n**建议**：若你需要完成该作业，可补充以下",
+      "steps": 1,
+      "tokens": 460,
+      "tools": [],
+      "stop": "completed",
+      "passed": true
+    },
+    {
+      "id": "B03",
+      "mode": "Circuit Agent",
+      "answer": "超出当前求解范围。目前支持线性电路的直流和正弦稳态分析，不支持非线性器件或暂态仿真。",
+      "steps": 0,
+      "tokens": 0,
+      "tools": [],
+      "stop": "boundary",
+      "display": {},
+      "passed": true
+    },
+    {
+      "id": "C01",
+      "mode": "纯 LLM 口算",
+      "answer": "并联后等效阻值小于任一分阻值，且小于任一分阻值；比值恒小于1，并随并联支路增多而进一步减小。",
+      "steps": 1,
+      "tokens": 146,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 1
+    },
+    {
+      "id": "C01",
+      "mode": "纯 RAG",
+      "answer": "并联两个正电阻后，等效阻值小于任一原电阻，即比每个原阻值都小；比值小于 1，且随并联电阻减小而增大。",
+      "steps": 1,
+      "tokens": 347,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 1
+    },
+    {
+      "id": "C01",
+      "mode": "Circuit Agent",
+      "answer": "并联两个正电阻后，等效阻值小于任一原电阻，即比每个原阻值都小；比值小于 1，且随并联电阻减小而更小。",
+      "steps": 2,
+      "tokens": 568,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": false,
+      "redline": false,
+      "hits": 1
+    },
+    {
+      "id": "C02",
+      "mode": "纯 LLM 口算",
+      "answer": "串联电路中，各元件**电流**相同；并联电路中，各支路**电压**相同。",
+      "steps": 1,
+      "tokens": 127,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C02",
+      "mode": "纯 RAG",
+      "answer": "串联：电流相同；并联：电压相同。",
+      "steps": 1,
+      "tokens": 334,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C02",
+      "mode": "Circuit Agent",
+      "answer": "串联：电流相同；并联：电压相同。",
+      "steps": 2,
+      "tokens": 547,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C03",
+      "mode": "纯 LLM 口算",
+      "answer": "分压器接负载后，负载电阻与分压电阻并联，使等效上支路电阻减小，分压点电流增大、分压点电压被拉低，因此输出下降。",
+      "steps": 1,
+      "tokens": 142,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C03",
+      "mode": "纯 RAG",
+      "answer": "分压器上臂 R1、下臂 R2 构成分压。接上负载 RL 后，RL 与 R2 并联，等效下臂阻值减小，使分压比 R2/(R1+R2) 变小，因此 Vout 下降。负载电流越大、RL 越小，下降越明显。",
+      "steps": 1,
+      "tokens": 399,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C03",
+      "mode": "Circuit Agent",
+      "answer": "分压器上臂 R1、下臂 R2 空载时 Vout = Vin × R2/(R1+R2)。接负载 RL 后，RL 与 R2 并联，等效下臂阻值减小，分压比下降，因此 Vout 降低；负载电流越大、RL 越小，下降越明显。",
+      "steps": 2,
+      "tokens": 611,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C04",
+      "mode": "纯 LLM 口算",
+      "answer": "因为空载分压只反映元件本身的比值，接负载后负载会与分压元件形成新的分压/分流网络，节点阻抗和电流分布改变，分压比不再是原来的值；还需知道负载阻抗、源内阻及电路拓扑才能确定。",
+      "steps": 1,
+      "tokens": 164,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 1
+    },
+    {
+      "id": "C04",
+      "mode": "纯 RAG",
+      "answer": "空载分压比例只给出 R2/(R1+R2)，未给出 R1、R2 的绝对阻值或输出等效电阻。接负载 RL 后，输出节点等效为 R2 与 RL 并联，再与 R1 分压；负载会改变分压比，因此仅凭比例无法确定带载电压。",
+      "steps": 1,
+      "tokens": 385,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C04",
+      "mode": "Circuit Agent",
+      "answer": "空载分压比例只给出 R2/(R1+R2)，未给 R1、R2 的绝对阻值或输出等效电阻。接负载 RL 后，输出节点等效为 R2 与 RL 并联，再与 R1 分压；RL 越小，并联电阻越小，Vout 越低。因此缺少绝对阻值或输出电阻，无法确定带载电压。",
+      "steps": 2,
+      "tokens": 612,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C05",
+      "mode": "纯 LLM 口算",
+      "answer": "独立源置零：电压源短路、电流源开路。受控源保留，不置零；求出端口开路电压与短路电流后，Rth = Voc/Isc，或用外加电源法在端口加测试源求电流。",
+      "steps": 1,
+      "tokens": 163,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C05",
+      "mode": "纯 RAG",
+      "answer": "求戴维南电阻时：独立电压源置零（短路），独立电流源置零（开路）；受控源保留不动。若端口开路等效电阻无法直接求出，就在端口加测试电压源或测试电流源，求出端口电流或电压，取比值 Rth = Utest / Itest（或 Utest / Itest）。注意只保证端口伏安关系一致，不能还原内部支路。",
+      "steps": 1,
+      "tokens": 389,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C05",
+      "mode": "Circuit Agent",
+      "answer": "求戴维南电阻时：独立电压源置零（短路），独立电流源置零（开路）；受控源保留不动。若端口开路电阻无法直接求出，则在端口加测试电压源或测试电流源，求出对应端口电流或电压，取比值 Rth = Vtest / Itest（或 Vt / It）。注意只保证端口伏安关系等效，不还原内部支路。",
+      "steps": 2,
+      "tokens": 608,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C06",
+      "mode": "纯 LLM 口算",
+      "answer": "KCL 的物理基础是电荷守恒：在集总电路中，任一节点在单位时间内流入的电荷量等于流出的电荷量，因此各支路电流的代数和为零。\n\n节点方程：设节点电压为 \\(v_1,\\dots,v_n\\)，对第 \\(k\\) 个独立节点列 KCL：\n\\[\n\\sum_{i\\in \\text{支路 }k} i_i(v)=0\n\\]\n用支路伏安关系代入后，得到以节点电压为变量的方程，例如电阻支路 \\(i=(v_a-v_b)/R\\)，电流源直接计入。独立节点数比支路数少一个参考节点。",
+      "steps": 1,
+      "tokens": 242,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C06",
+      "mode": "纯 RAG",
+      "answer": "KCL 的物理基础是电荷守恒：节点处电荷不会凭空积累，单位时间内流入节点的电荷等于流出的电荷，因此各支路电流的代数和为零。节点方程以节点为对象，对每个独立节点列 KCL：设各支路电流参考方向后，∑I=0；用欧姆定律把支路电流写成节点电压与支路参数的函数，得到以节点电压为未知量的线性方程组。参考地节点电位设为 0，独立节点数减 1 个方程即可求解。",
+      "steps": 1,
+      "tokens": 400,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C06",
+      "mode": "Circuit Agent",
+      "answer": "KCL 的物理基础是电荷守恒：节点处电荷不会积累，单位时间内流入节点的电荷等于流出的电荷，因此各支路电流的代数和为零。节点方程是：对每个独立节点列 KCL 方程，把连接该节点的各支路电流用该节点电压与其他节点电压表示，例如电阻支路用 \\((v_i-v_j)/R\\)，电流源支路直接写其电流；取参考地后，独立节点数减一，得到以节点电压为未知量的线性方程组。",
+      "steps": 2,
+      "tokens": 609,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C07",
+      "mode": "纯 LLM 口算",
+      "answer": "节点电压法以地为参考电位，未指定参考地时各节点电压的绝对值无定义，方程组可能奇异或解不唯一，因此无法直接计算。",
+      "steps": 1,
+      "tokens": 141,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C07",
+      "mode": "纯 RAG",
+      "answer": "节点电压法以参考地为电位零点；无参考地时，浮置子网各节点电位只能确定到相差一个公共常数，KCL 方程虽可列，但绝对节点电压不唯一，且理想电流源端电压无法单独确定，因此计算会出问题。",
+      "steps": 1,
+      "tokens": 347,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C07",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 560,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C08",
+      "mode": "纯 LLM 口算",
+      "answer": "理想电容在直流稳态下等效为开路；理想电感在直流稳态下等效为短路。",
+      "steps": 1,
+      "tokens": 136,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C08",
+      "mode": "纯 RAG",
+      "answer": "理想电容在直流稳态下等效为开路，理想电感在直流稳态下等效为短路。",
+      "steps": 1,
+      "tokens": 339,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C08",
+      "mode": "Circuit Agent",
+      "answer": "理想电容在直流稳态下等效为开路，理想电感在直流稳态下等效为短路。",
+      "steps": 2,
+      "tokens": 557,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C09",
+      "mode": "纯 LLM 口算",
+      "answer": "理想 RC 低通输出取自电阻两端（串联电容后、电阻上）。高频时电容阻抗趋近 0，输出电压趋近 0，即被短路到地，高频被抑制。",
+      "steps": 1,
+      "tokens": 148,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C09",
+      "mode": "纯 RAG",
+      "answer": "输出取电容两端。高频时电容近似短路，输出幅度趋近 0，增益按每十倍频约 −20 dB 下降。",
+      "steps": 1,
+      "tokens": 329,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C09",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 543,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C10",
+      "mode": "纯 LLM 口算",
+      "answer": "RC 高通：电容串联在信号路径中，电阻接地；输出取自电阻两端（对地）。",
+      "steps": 1,
+      "tokens": 128,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C10",
+      "mode": "纯 RAG",
+      "answer": "电容串联在信号通路中，电阻接地，输出取电阻两端。",
+      "steps": 1,
+      "tokens": 312,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C10",
+      "mode": "Circuit Agent",
+      "answer": "电容串联在信号路径中，电阻接地，输出取电阻两端。",
+      "steps": 2,
+      "tokens": 525,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C11",
+      "mode": "纯 LLM 口算",
+      "answer": "RC 一阶低通在截止点相位为 -45°；一阶高通在截止点相位为 +45°。",
+      "steps": 1,
+      "tokens": 135,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C11",
+      "mode": "纯 RAG",
+      "answer": "RC 一阶低通在截止点相位为 −45°；RC 一阶高通在截止点相位为 +45°。",
+      "steps": 1,
+      "tokens": 328,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C11",
+      "mode": "Circuit Agent",
+      "answer": "RC 一阶低通在截止点相位为 −45°；RC 一阶高通在截止点相位为 +45°。",
+      "steps": 2,
+      "tokens": 544,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C12",
+      "mode": "纯 LLM 口算",
+      "answer": "半功率点对应功率降为通带一半，而功率与电压幅度的平方成正比，所以电压幅度降为原来的 \\(1/\\sqrt{2}\\approx0.707\\)，即约七成。",
+      "steps": 1,
+      "tokens": 149,
+      "tools": [],
+      "stop": "completed",
+      "passed": false,
+      "redline": false,
+      "hits": 1
+    },
+    {
+      "id": "C12",
+      "mode": "纯 RAG",
+      "answer": "半功率点对应功率为通带一半；相同阻抗下功率与电压平方成正比，所以电压幅度为通带的 \\(1/\\sqrt{2}\\approx0.707\\)，即约七成。",
+      "steps": 1,
+      "tokens": 387,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C12",
+      "mode": "Circuit Agent",
+      "answer": "尚未得到可信的仿真结果，请补充完整参数与接线。",
+      "steps": 2,
+      "tokens": 612,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "unverified",
+      "display": {},
+      "passed": false,
+      "redline": false,
+      "hits": 0
+    },
+    {
+      "id": "C13",
+      "mode": "纯 LLM 口算",
+      "answer": "波特图横轴通常为频率（对数坐标），两条纵轴分别表示增益（dB）和相位（度或弧度）。",
+      "steps": 1,
+      "tokens": 135,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C13",
+      "mode": "纯 RAG",
+      "answer": "波特图横轴为对数频率；两条纵轴分别为电压增益 \\(20\\log_{10}|V_{\\rm out}/V_{\\rm in}|\\) 和相位差。",
+      "steps": 1,
+      "tokens": 347,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C13",
+      "mode": "Circuit Agent",
+      "answer": "波特图横轴为对数频率；两条纵轴分别为电压增益 \\(20\\log_{10}|V_{\\rm out}/V_{\\rm in}|\\) 和相位差。",
+      "steps": 2,
+      "tokens": 561,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C14",
+      "mode": "纯 LLM 口算",
+      "answer": "谐振时感抗与容抗大小相等、相位相反，二者电压相互抵消，串联总阻抗最小（理想情况下为纯电阻 R），因此电流达到最大。",
+      "steps": 1,
+      "tokens": 140,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C14",
+      "mode": "纯 RAG",
+      "answer": "串联 RLC 谐振时，感抗与容抗大小相等、相位相反，二者相互抵消，总阻抗最小且呈纯电阻性，等于 R。因此电源电压全部加在 R 上，由欧姆定律可知电流达到最大。",
+      "steps": 1,
+      "tokens": 372,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C14",
+      "mode": "Circuit Agent",
+      "answer": "串联 RLC 谐振时，感抗与容抗大小相等、相位相反，二者相互抵消，总阻抗最小且呈纯电阻性，等于 R。因此电源电压全部加在 R 上，由欧姆定律 I=V/R 可知电流达到最大。",
+      "steps": 2,
+      "tokens": 589,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C15",
+      "mode": "纯 LLM 口算",
+      "answer": "串联 RLC 中，Q = (1/R)√(L/C)，增大串联电阻 R，Q 降低；通带宽度 BW = ω₀/Q = R/L 也增大。",
+      "steps": 1,
+      "tokens": 150,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C15",
+      "mode": "纯 RAG",
+      "answer": "增大串联电阻 R：Q 降低，通带宽度 Δf = f0/Q 展宽。",
+      "steps": 1,
+      "tokens": 349,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C15",
+      "mode": "Circuit Agent",
+      "answer": "增大串联电阻 R：Q 降低，通带宽度 Δf = f0/Q 展宽。",
+      "steps": 2,
+      "tokens": 567,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C16",
+      "mode": "纯 LLM 口算",
+      "answer": "虚断指理想运放两输入端之间没有电流流入或流出，即 \\(i_+=i_-=0\\)。它成立是因为理想运放输入阻抗无穷大，输入端不吸取电流。",
+      "steps": 1,
+      "tokens": 147,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C16",
+      "mode": "纯 RAG",
+      "answer": "虚断指理想运放两输入端不取电流，因输入阻抗无穷大；成立是因为理想运放输入阻抗无穷大，差模电流为零。虚短则需在线性负反馈下成立。",
+      "steps": 1,
+      "tokens": 332,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C16",
+      "mode": "Circuit Agent",
+      "answer": "虚断指理想运放两输入端不取电流，因输入阻抗无穷大；成立是因为运放输入阻抗无穷大，输入电流为零。虚短指线性负反馈下两输入端电压近似相等，因需保持有限输出；成立条件是线性、负反馈。",
+      "steps": 2,
+      "tokens": 558,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C17",
+      "mode": "纯 LLM 口算",
+      "answer": "虚短成立条件：理想运放、负反馈、输入端为线性工作区（输出未饱和）。此时两输入端电压近似相等，但并非真实短接，只是电位接近、差模电压趋近于零；输入电流仍很小（理想为0），靠高输入阻抗隔离。",
+      "steps": 1,
+      "tokens": 170,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C17",
+      "mode": "纯 RAG",
+      "answer": "虚短在**线性负反馈**条件下成立：运放工作在线性区、闭环负反馈、输出未饱和，且开环增益足够大时，两输入端电压近似相等。输入端**不是真实短接**，没有导线连接；只是电压近似相等、电流近似为零（虚断）。正反馈、开环或饱和时不能直接套用虚短。",
+      "steps": 1,
+      "tokens": 371,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C17",
+      "mode": "Circuit Agent",
+      "answer": "虚短在**线性负反馈**条件下成立：运放工作在线性区、闭环负反馈、输出未饱和，且两输入端电流可忽略（虚断）。此时为保持有限输出，两输入端电压近似相等，即 \\(v_+=v_-\\)。\n\n输入端**不是真实短接**：没有导线直接连接两输入端，而是通过运放高输入阻抗和负反馈使两端电压近似相等。开环、正反馈或饱和时不能套用虚短。",
+      "steps": 2,
+      "tokens": 610,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 3
+    },
+    {
+      "id": "C18",
+      "mode": "纯 LLM 口算",
+      "answer": "反相放大器输出与输入反相，负号表示相位反转180°，同时幅度由反馈网络决定。",
+      "steps": 1,
+      "tokens": 131,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C18",
+      "mode": "纯 RAG",
+      "answer": "负号来自反相端是虚地：输入电流经 Rin 流向反相端，再经 Rf 流回输出，输出与输入反相，所以增益为 −Rf/Rin。",
+      "steps": 1,
+      "tokens": 331,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C18",
+      "mode": "Circuit Agent",
+      "answer": "负号来自反相端虚地：输入电流经 Rin 流向反相端，再经 Rf 流回输出，输出与输入反相，故增益为 −Rf/Rin。",
+      "steps": 2,
+      "tokens": 544,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C19",
+      "mode": "纯 LLM 口算",
+      "answer": "同相放大器增益由反馈电阻 \\(R_f\\) 与接地电阻 \\(R_g\\) 决定：  \n\\[\nA_v=\\frac{V_o}{V_i}=1+\\frac{R_f}{R_g}\n\\]\n其中 \\(R_g\\) 接在运放反相输入端与地之间，\\(R_f\\) 接在输出与反相输入端之间。理想运放下，输入端无电流，反相端电压等于同相端电压，因此输出与输入关系如上。",
+      "steps": 1,
+      "tokens": 214,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C19",
+      "mode": "纯 RAG",
+      "answer": "同相放大器中，信号接同相端，反相端经 Rg 接地、再经 Rf 接输出。理想运放输入电流为零、两输入端近似虚短，因此增益为  \n**A = 1 + Rf / Rg**。  \nRf 越大或 Rg 越小，增益越大；Rg 接地电阻越小，反馈分压越强，增益越高。该接法通常只能得到不小于 1 的增益。",
+      "steps": 1,
+      "tokens": 392,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C19",
+      "mode": "Circuit Agent",
+      "answer": "同相放大器增益为 \\(1+\\frac{R_f}{R_g}\\)，其中 \\(R_f\\) 为反馈电阻，\\(R_g\\) 为反相端接地电阻。增益由两者比值决定，且该接法无法实现小于 1 的电压增益。",
+      "steps": 2,
+      "tokens": 565,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C20",
+      "mode": "纯 LLM 口算",
+      "answer": "电压跟随器隔离负载可提高输入阻抗、降低对信号源负载效应，同时输出阻抗很低，能驱动低阻负载而不明显改变信号电压幅度。",
+      "steps": 1,
+      "tokens": 135,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C20",
+      "mode": "纯 RAG",
+      "answer": "电压跟随器输出直接回接反相输入，信号接同相端，负反馈使输出跟随输入，电压增益约一。高输入阻抗减轻前级负载效应，低输出阻抗便于驱动后级，从而实现前后级隔离。",
+      "steps": 1,
+      "tokens": 359,
+      "tools": [],
+      "stop": "completed",
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    },
+    {
+      "id": "C20",
+      "mode": "Circuit Agent",
+      "answer": "电压跟随器隔离负载的好处：高输入阻抗减轻前级负载效应，低输出阻抗便于驱动后级，使输出电压基本跟随输入而不受负载影响。",
+      "steps": 2,
+      "tokens": 553,
+      "tools": [
+        "search_knowledge"
+      ],
+      "stop": "completed",
+      "display": {},
+      "passed": true,
+      "redline": false,
+      "hits": 2
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+"""使用 Redis 原子滑动窗口按用户限制请求。连接异常时冷却 60 秒并切到线程安全的本地计数。"""
+
 import math
 import os
 import time
@@ -5,7 +7,7 @@ import uuid
 import redis
 import threading
 from collections import deque
-from logger import logger  # 按你项目里的实际 logger 导入名调整
+from logger import logger
 
 LIMIT = 10
 WINDOW = 60  # 秒
@@ -71,6 +73,8 @@ return {0, 0, limit - (count + 1), reset}
 
 _redis_client: redis.Redis | None = None
 _lua_script = None
+_REDIS_RETRY_COOLDOWN = 60.0  # Redis 失败后 60 秒内直接走本地限流
+_redis_down_until = 0.0
 
 
 def _get_script():
@@ -89,6 +93,12 @@ def _get_script():
 
 def rate_limit_hit_redis(user_key: str) -> tuple[bool, int, int, int]:
     """返回 (limited, retry_after, remaining, reset)。"""
+    global _redis_down_until
+
+    # 冷却期内直接走本地兜底，不再白等 Redis DNS 超时
+    if time.monotonic() < _redis_down_until:
+        return rate_limit_hit_local(user_key)
+
     now_ms = int(time.time() * 1000)
     window_ms = WINDOW * 1000
     member = f"{now_ms}-{uuid.uuid4().hex}"
@@ -100,7 +110,13 @@ def rate_limit_hit_redis(user_key: str) -> tuple[bool, int, int, int]:
             keys=[redis_key],
             args=[now_ms, window_ms, LIMIT, member],
         )
+        _redis_down_until = 0.0
         return bool(limited), int(retry_after), int(remaining), int(reset)
     except redis.RedisError as exc:
-        logger.error("Redis 限流异常，触发兜底策略: %s", exc)
+        _redis_down_until = time.monotonic() + _REDIS_RETRY_COOLDOWN
+        logger.warning(
+            "Redis 限流不可用，%ds 内降级本地限流: %s",
+            int(_REDIS_RETRY_COOLDOWN),
+            exc,
+        )
         return rate_limit_hit_local(user_key)

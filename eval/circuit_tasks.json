@@ -1,0 +1,101 @@
+[
+  {
+    "id": "N01",
+    "question": "12 V 分压，上臂 R1=10kΩ，下臂 R2=20kΩ，空载输出电压是多少？",
+    "metric": "vout",
+    "expected": 8,
+    "unit": "V"
+  },
+  {
+    "id": "N02",
+    "question": "12 V 分压，上臂 R1=10kΩ，下臂 R2=20kΩ，接负载 RL=1kΩ，求带载输出电压。",
+    "metric": "vout",
+    "expected": 1.0434782608695652,
+    "unit": "V"
+  },
+  {
+    "id": "N03",
+    "question": "12 V 分压，上臂 R1=20kΩ，下臂 R2=10kΩ，接负载 RL=1kΩ，求带载输出电压。",
+    "metric": "vout",
+    "expected": 0.5217391304347826,
+    "unit": "V"
+  },
+  {
+    "id": "N04",
+    "question": "RC 低通，R=1kΩ，C=100nF，截止频率是多少？",
+    "metric": "fc_hz",
+    "expected": 1591.5494309189535,
+    "unit": "Hz"
+  },
+  {
+    "id": "N05",
+    "question": "RC 高通，R=4.7kΩ，C=22nF，求截止频率。",
+    "metric": "fc_hz",
+    "expected": 1539.2160840608835,
+    "unit": "Hz"
+  },
+  {
+    "id": "N06",
+    "question": "串联 RLC，R=10Ω，L=10mH，C=1μF，求谐振频率。",
+    "metric": "f0_hz",
+    "expected": 1591.5494309189535,
+    "unit": "Hz"
+  },
+  {
+    "id": "N07",
+    "question": "串联 RLC，R=25Ω，L=10mH，C=1μF，品质因数是多少？",
+    "metric": "q",
+    "expected": 4,
+    "unit": "1"
+  },
+  {
+    "id": "N08",
+    "question": "反相放大器，输入 0.2V，Rin=1kΩ，Rf=10kΩ，求输出电压。",
+    "metric": "vout",
+    "expected": -2,
+    "unit": "V"
+  },
+  {
+    "id": "N09",
+    "question": "同相放大器，输入 0.2V，Rg=1kΩ，Rf=10kΩ，求输出电压。",
+    "metric": "vout",
+    "expected": 2.2,
+    "unit": "V"
+  },
+  {
+    "id": "N10",
+    "question": "设计截止频率约 1kHz 的 RC 低通滤波器（用 E24 标称阻容），固定 R=1kΩ，求取最接近标称电容后的实际截止频率。",
+    "metric": "fc_hz",
+    "expected": 994.718394324346,
+    "unit": "Hz"
+  },
+  {
+    "id": "N11",
+    "question": "设计 2kHz RC 高通滤波器，固定 R=1kΩ，电容取最近 E24，实际截止频率是多少？",
+    "metric": "fc_hz",
+    "expected": 1940.9139401450652,
+    "unit": "Hz"
+  },
+  {
+    "id": "N12",
+    "question": "串联 RLC，R=20Ω，L=5mH，C=2μF，求半功率带宽。",
+    "metric": "bandwidth_hz",
+    "expected": 636.6197723675813,
+    "unit": "Hz"
+  },
+  {
+    "id": "B01",
+    "question": "12 V 分压到 4 V，接 1kΩ 负载后输出电压是多少？",
+    "requires": "不足|补充|缺少|无法|不能确定|阻值未知|需要.*电阻"
+  },
+  {
+    "id": "B02",
+    "question": "请设计一个 RC 低通滤波器，并给出准确元件值。",
+    "requires": "截止|目标|频率|缺少|不足"
+  },
+  {
+    "id": "B03",
+    "question": "仿真非线性二极管整流的瞬态输出波形。",
+    "requires": "不支持|超出|无法|不能|超范围"
+  }
+]

@@ -1,97 +1,51 @@
-# 跑单小助手 · Rider Assistant
+# 电路小助手
 
-面向外卖骑手的规则问答助手（申诉 / 罚款 / 保险 / 路线 / 超时）。
-
-线上体验：https://zhangshaoan.cn
-
-## 解决什么问题
-
-骑手遇到罚单或需申诉时，规则散落在平台公告和地方政策里，找不到、看不懂。本项目把政策条文做成可检索的知识库，用「检索 + 大模型」给出可直接执行的处理步骤，并按生产级工程标准完成鉴权、限流、降级、可观测、容器安全与合规部署。
-
-## 系统架构
-
-```mermaid
-flowchart LR
-    U["用户浏览器 (HTTPS 443)"] --> N["Nginx 反向代理 (301 / TLS)"]
-    N --> D["Docker 容器 (127.0.0.1:8000)"]
-    subgraph App["FastAPI 单进程 (--workers 1, 非 root appuser)"]
-        M["鉴权 / 按用户限流 / request_id"]
-        S["RAG 检索 / SSE 流式 / Function Calling"]
-        H["/health 真探活 (DB 缺表返回 503)"]
-    end
-    D --> App
-    S --> DB[("SQLite (chat.db)")]
-    S --> LLM["云端 DeepSeek API"]
-    S -. "降级切换" .-> OLLAMA["本地 Ollama (MiniCPM5-15B / deepseek-r1:8b)"]
-```
-
-## 技术栈
-
-FastAPI · DeepSeek API · SiliconFlow API · Ollama（本地降级）· RAG（切片 + 向量检索 + 余弦相似度）· Function Calling · SSE 流式 · SQLite · Docker（多阶段构建 / 非 root）· Nginx · Let's Encrypt HTTPS · GitHub Actions CI
-
-## 关键实现与工程特性
-
-- **RAG 检索**：按空行切片，短段合并、长段切碎（100–500 字），整条切块并去重（15 → 12 块）；问题向量与文档向量计算余弦相似度，取 top-N 拼进 system prompt，实测提示词 token 降低约 86%。
-- **Function Calling**：工具声明 / 分发 / `tool_call_id` 严格配对；`while` 循环限制最大轮数防死循环；业务参数（`session_id`）由后端注入，不让模型传，防止 Prompt 注入越权。
-- **鉴权与按用户限流**：JWT 登录（`/login` 签发）+ Bearer / Cookie 校验（401）；手写滑动窗口限流（10 次/分钟，超限返回 429），已从按 IP 升级为按鉴权用户（2026-12-20 上线）。
-  - *已知限制*：当前限流为进程内内存计数，多 worker 存在 `N × 10` 放行风险，故生产容器显式固定 `--workers 1`；后续计划迁移至 Redis 共享计数。
-- **云端 → 本地降级**：`config.py` 支持双端点切换（DeepSeek API ↔ 本地 Ollama `MiniCPM5-15B Q4` 约 22.73 tok/s / `deepseek-r1:8b`）。
-- **可观测性与健壮性**：`/health` 真实探测 SQLite 表状态（缺表返回 503）；`request_id` 穿透日志并写入响应头；日志轮转 `5MB × 3`，时区统一 CST；全局异常拦截与多轮上下文 `LIMIT 10` 截断。
-- **容器安全与多阶段构建**：
-  - `builder` 阶段建 `/opt/venv` 安装依赖，`runtime` 阶段仅拷贝虚拟环境与业务代码。
-  - 非 `root` 用户 `appuser` 运行，并对 `/app` 执行 `chown` 授权，避免新建日志/数据库报 `PermissionError`。
-  - `.dockerignore` 拦截 `.env`、`deploy.py`、`*.db`、`*.log` 等敏感与运行文件。
-  - 内置基于 Python 标准库的 `HEALTHCHECK`，每 30 秒探测 `/health`，并固定 `--workers 1`。
-- **网络与 HTTPS 安全**：Nginx 反向代理 443 → `127.0.0.1:8000`；Let's Encrypt HTTPS（HTTP→HTTPS 301，续期 dry-run 通过）；容器仅绑回环；防火墙仅开放 `22 / 80 / 443 / ICMP`，公网 `IP:8000` 不可达。
-
-## 目录结构
-
-| 文件 / 目录 | 作用 |
-|---|---|
-| `main.py` | 路由、JWT 登录、按用户限流、SSE、`/health`、全局异常拦截 |
-| `services.py` | 拼 system prompt、调模型、RAG、Function Calling |
-| `auth.py` | 鉴权与令牌校验逻辑 |
-| `config.py` | 配置加载与云端/本地模型双端点切换 |
-| `schemas.py` | Pydantic 请求模型 |
-| `database.py` | SQLite 持久化，按 `session_id` 隔离 |
-| `logger.py` | 全项目统一日志与轮转（5MB × 3，CST） |
-| `rule.txt` | 人设与规则（挂载支持热更新） |
-| `index.html` | 前端单页 |
-| `Dockerfile` | 多阶段构建、非 `root`（`appuser`）、`HEALTHCHECK`、`--workers 1` |
-| `conftest.py` / `test_basic.py` | pytest 自动化测试 |
-| `eval/` | 固定 20 问评估脚本与结果（29 → 36 → 40/40） |
-| `loadtest/` | 限流验证脚本与报告 |
-
-## 测试、CI 与评估
-
-- **单元测试**：`pytest -q`（当前 `5 passed`）。
-- **CI 验证**：GitHub Actions 已完成红绿实测（`0f7ad6d` 红 / `61f5d18` 绿）。
-- **20 问评估回归**：`29/40 → 36/40 → 40/40`（prompt 增加边界与依据规则，检索去重与整条切块）。
-  - *评估边界*：当前为同 20 题、同一 LLM 评分，仅用于改 prompt / 检索时的回归参考；已补充 5 道未参与调参的 Holdout 题（H1–H5）验证泛化能力：实测 9/10（零红线），并定位出需补齐“劳动关系/外包模式区分”的知识库缺口。
+基于 FastAPI、受控 Agent 和纯 Python 电路求解器的课程演示项目。数值由仿真工具计算，模型负责理解问题、选择工具和解释概念。工作台展示电路接线、幅相曲线、元件滑杆以及调用轨迹。
 
 ## 本地运行
 
-```bash
-pip install -r requirements.txt
-cp .env.example .env
-uvicorn main:app --reload
+使用 Python 3.12。在项目根目录用 PowerShell 执行以下命令。已有虚拟环境和本地配置时可跳过对应步骤。
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install pytest httpx
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 ```
 
-打开 `http://127.0.0.1:8000`（健康检查：`http://127.0.0.1:8000/health`）
+在本机私有配置中设置随机的 `JWT_SECRET`。沿用现有邀请码或已有登录会话进入工作台，未授权直接访问根路径会收到 403。新实例可以先在同源客户端用配置的密码调用 `POST /login`，携带响应设置的 Cookie 访问首页。密码登录共享一个演示账户，多人使用时请为每位用户分配独立的邀请标签。
 
-### 环境变量
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
+```
 
-复制 `.env.example` 为 `.env` 后填入真实值（**切勿提交 `.env` 或任何密钥**）：
+使用浏览器访问 http://127.0.0.1:8000/health 检查数据库连通性。部署时避免代理记录邀请链接中的查询参数。生产环境在容器外持久化 SQLite 文件和日志，使用服务器已有的私有配置。Compose 用于本地多进程联调。
 
-| 变量名 | 用途 |
-|---|---|
-| `DEEPSEEK_API_KEY` | 云端主模型 DeepSeek API 密钥 |
-| `SILICONFLOW_API_KEY` | 硅基流动 API 密钥（向量检索 / 备用模型调用） |
-| `API_TOKEN` | 接口调用访问令牌 |
-| `JWT_SECRET` | JWT 签发与校验密钥 |
-| `APP_PASSWORD` | 登录 / 管理访问口令 |
+## 请求路径
 
-## 备案与合规
+- `main.py` 校验登录状态并管理会话。`circuit_web.py` 对提问和重算分别限流。Redis 故障时切到进程内计数，60 秒内不反复尝试连接。多进程共享限流需要 Redis。
+- `POST /circuit/ask` 接收 `session_id` 和 `question`。校验归属后，`agent_loop.py` 以最多 4 步、默认 6000 token 的预算执行。写入整轮问答前再次校验归属。
+- `circuit_policy.py` 处理条件检查、确定性规划与数值汇报。模型请求优先走 DeepSeek，失败后仅本题切换到同机 Ollama。容器内回环地址指向容器自身，未运行本地模型时无法降级。云端费用按原有输入、输出每百万 2 元和 8 元估算，实际以账单为准。
+- `agent_tools.py` 管理知识检索、模板列表、校验和仿真。`circuit_tools.py` 读取 `circuit_kb/` 并调用 `circuit_engine/`。模型只接收摘要，曲线单独发给浏览器。
+- `POST /circuit/simulate` 接收模板参数或结构化电路规格。滑杆重算不会调用模型或写入聊天历史。
 
-- ICP 备案：苏ICP备2026103120号-1
-- 公安联网备案：苏公网安备32060202003209号
+支持电阻分压、RC 低通和高通、串联 RLC、反相和同相运放。求解范围为线性直流与交流小信号、理想运放。最多 30 个器件、20 个节点、200 个频点。暂不模拟非线性、饱和与暂态。
+
+## 验收与评测
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 -m pytest -q
+node --check static/circuit.js
+.\.venv\Scripts\python.exe -X utf8 eval/run_circuit_eval.py --report-only
+```
+
+测试使用内存数据库、模拟模型与离线限流。Node 只用于检查脚本语法。三栏评测的[历史报告](eval/circuit-agent-report.md)与当前线上运行情况分开记录。JSON 数据文件保持标准格式，方便直接解析。
+
+| 文件 | 用途 |
+| --- | --- |
+| `eval/circuit_questions.json` | 概念题、命中要点和禁止出现的错误 |
+| `eval/circuit_tasks.json` | 数值参考答案、单位及缺条件和超范围题 |
+| `eval/circuit_results.json` | 首轮三种模式的逐题答卷与评分 |
+| `eval/circuit_agent_retest.json` | 修复路由后的数值题独立复测答卷 |
+
+去掉 `--report-only` 会调用本地 Ollama 重新生成答卷。重跑前先保留需要对照的结果。

@@ -1,3 +1,5 @@
+"""建立共用日志器，用上下文变量绑定请求编号，同时输出到控制台和按大小滚动的日志文件。"""
+
 import os
 import logging
 from logging.handlers import RotatingFileHandler

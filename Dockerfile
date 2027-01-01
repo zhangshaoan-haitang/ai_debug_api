@@ -1,3 +1,4 @@
+# 构建生产镜像。仅复制运行所需源码和知识库，使用普通用户启动并定期检查数据库健康。
 # 第一段：装依赖
 FROM python:3.12-slim AS builder
 WORKDIR /build
@@ -16,7 +17,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 
 # 建普通用户，别用 root 跑
 RUN useradd -m appuser && chown appuser:appuser /app
-COPY --chown=appuser:appuser . .
+COPY --chown=appuser:appuser agent_loop.py agent_tools.py auth.py circuit_dispatch.py circuit_local.py circuit_policy.py circuit_tools.py circuit_web.py database.py logger.py main.py ratelimit.py index.html ./
+COPY --chown=appuser:appuser circuit_engine/ circuit_engine/
+COPY --chown=appuser:appuser circuit_kb/ circuit_kb/
+COPY --chown=appuser:appuser static/ static/
 USER appuser
 
 EXPOSE 8000
@@ -25,5 +29,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)" || exit 1
 
-# 显式单 worker（因为当前限流是进程内内存计数）
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# 单 worker 使 Redis 不可用时的本地兜底仍按同一进程计数。
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log"]

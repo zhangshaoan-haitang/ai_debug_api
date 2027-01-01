@@ -1,5 +1,8 @@
+"""管理 SQLite 邀请码、会话及消息。按所有者隔离读写，整轮问答在事务中成对保存，删除会话同步清除历史。"""
+
 import sqlite3
-from logger import logger
+from contextlib import closing
+import uuid
 from datetime import datetime
 import os
 
@@ -13,6 +16,7 @@ def check_key(key: str) -> dict | None:
 
     conn = sqlite3.connect(DB_NAME)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute(
             "SELECT label, expires_at, max_uses, used, revoked FROM access_keys WHERE key=?",
             (key,),
@@ -95,68 +99,24 @@ def init_access_keys():
     conn.close()
 
 
- #  记录用户数据
+def save_turn(session_id: str, owner_id: str, question: str, answer: str) -> bool:
+    """在同一事务复核归属并保存整轮，防止并发删除留下孤立消息。"""
+    with closing(sqlite3.connect(DB_NAME)) as conn, conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if not conn.execute("SELECT 1 FROM sessions WHERE session_id=? AND owner_id=?",
+                            (session_id, owner_id)).fetchone():
+            return False
+        conn.executemany("INSERT INTO history(session_id, role, content) VALUES (?, ?, ?)",
+                         [(session_id, "user", question), (session_id, "assistant", answer)])
+        return True
 
-def save_user_message(session_id: str, role: str, content: str):
-    conn = None
-    try:
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-
-        cursor.execute("INSERT INTO history(session_id, role, content) VALUES (?, ?, ?)", (session_id, role, content))
-
-        conn.commit()
-    except Exception as e:
-        logger.error(f"数据库写入失败！session_id: {session_id}, 错误: {e}")
-        if conn:
-            conn.rollback()  # 事务回滚，撤销刚才一半的操作
-
-    finally:
-        if conn:
-            conn.close()  # 不管死没死，绝对要把门关上
-
-#   记录AI数据
-def save_ai_message(session_id: str, role: str, content: str):
-    conn = None
-    try:
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-
-        cursor.execute("INSERT INTO history(session_id, role, content) VALUES (?, ?, ?)", (session_id, role, content))
-
-        conn.commit()
-    except Exception as e:
-        logger.error(f"数据库写入失败！session_id: {session_id}, 错误: {e}")
-        if conn:
-            conn.rollback()  # 事务回滚，撤销刚才一半的操作
-
-    finally:
-        if conn:
-            conn.close()  # 不管死没死，绝对要把门关上
 
 def get_all_messages(session_id: str):
-    conn = None
-    rows = []
-    try:
-        conn = sqlite3.connect(DB_NAME)
-        cursor = conn.cursor()
-
-        rows = cursor.execute("SELECT role, content FROM history WHERE session_id = ? ORDER BY id DESC LIMIT 10", (session_id,)).fetchall()
-
-
-
-    except Exception as e:
-        logger.error(f"数据库写入失败！session_id: {session_id}, 错误: {e}")
-        if conn:
-            conn.rollback()  # 事务回滚，撤销刚才一半的操作
-
-    finally:
-        if conn:
-            conn.close()  # 不管死没死，绝对要把门关上
+    """从最近十条消息恢复前端对话，按发送顺序返回。"""
+    with closing(sqlite3.connect(DB_NAME)) as conn:
+        rows = conn.execute("SELECT role, content FROM history WHERE session_id=? ORDER BY id DESC LIMIT 10",
+                            (session_id,)).fetchall()
     return rows[::-1]
-
-
-import uuid
 
 
 def init_sessions():

@@ -1,61 +1,36 @@
-from ratelimit import rate_limit_hit_redis
-import asyncio, os, database, services, sqlite3
+"""FastAPI 正式入口。初始化数据库和邀请鉴权，提供健康检查及会话 CRUD，把电路请求交给带归属校验和限流的路由。"""
+
+import os
+import sqlite3
+import time
+import uuid
 
 from dotenv import load_dotenv
-from starlette.responses import HTMLResponse
-
-from auth import create_token, verify_token
-from fastapi.responses import FileResponse, StreamingResponse, JSONResponse
-
-from schemas import AskRequest, LoginRequest, KeyIn
-import uuid
-from logger import logger, set_request_id
-
-from fastapi import FastAPI, Request, Header, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 load_dotenv()
 
+import database
+from auth import create_token, verify_token
+from circuit_web import circuit_router
+from logger import logger, set_request_id
+from ratelimit import rate_limit_hit_redis
+
 database.init_db()
 database.init_sessions()
-app = FastAPI()
 database.init_access_keys()
-
-import time
-from collections import defaultdict, deque
-import math
-import threading
-_lock = threading.Lock()
-
-# 限流：按【鉴权用户】分桶，不是按 IP / session_id / 原始 token 字符串。
-# 桶 key = 验签后 token 里的 sub（/login 签的是 "web-user"，邀请码 /auth/key 签的是 "key:<label>"）：
-# 同一用户重新登录拿新 token、换 IP、换 session_id、带不带 X-Forwarded-For，都还是同一个桶。
-_hits = {}  # {用户: deque([monotonic 时间戳, ...])}，单进程内存计数（多 worker 会各算各的 → N×LIMIT）
-LIMIT = 10  # 每个用户每分钟最多 10 次（10 次 / WINDOW 秒，滑动窗口）
-WINDOW = 60  # 时间窗 60 秒（滑动窗口）
-_last_sweep = 0.0
+app = FastAPI(title="电路小助手")
 
 
-def _prune(q, now: float) -> None:
-    """弹出已经滑出窗口的时间戳（严格大于 WINDOW 才算过期）。"""
-    while q and now - q[0] > WINDOW:
-        q.popleft()
+class LoginRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=512)
 
 
-def _sweep_expired(now: float) -> None:
-    """清理整桶都已过期（或空）的用户 key，避免字典随历史用户数一直变大。"""
-    stale = [k for k, q in _hits.items() if not q or now - q[-1] > WINDOW]
-    for k in stale:
-        _hits.pop(k, None)
+class KeyIn(BaseModel):
+    pw: str = Field(min_length=1, max_length=512)
 
-
-def rate_limited(user: str) -> bool:
-    """兼容旧调用：只返回是否被限（内部按用户桶计数）。"""
-    limited, _retry, _remaining, _reset = rate_limit_hit_redis(user)
-    return limited
-
-
-API_TOKEN = os.getenv("API_TOKEN", "")
 
 @app.middleware("http")
 async def access_log(request, call_next):
@@ -80,16 +55,17 @@ async def access_log(request, call_next):
         logger.info(line)
 
     resp.headers["X-Request-ID"] = rid
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Cache-Control"] = "no-store"
     return resp
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.error(f"未捕获异常 | 路径={request.url.path} | 类型={type(exc).__name__} | 详情={exc}")
+    logger.error(f"未捕获异常 | 路径={request.url.path} | 类型={type(exc).__name__}")
     return JSONResponse(
         status_code=500,
         content={"detail": "服务器内部出错了，请稍后再试"},
     )
-
 
 
 @app.get("/")
@@ -129,8 +105,8 @@ def health(response: Response):
         db_ok = n > 0
         if not db_ok:
             err = "db has no table"
-    except Exception as e:
-        err = str(e)[:200]
+    except sqlite3.Error:
+        err = "storage unavailable"
 
     latency_ms = round((time.time() - t0) * 1000, 1)
     body = {
@@ -146,13 +122,12 @@ def health(response: Response):
     return body
 
 
-
 APP_PASSWORD = os.getenv("APP_PASSWORD", "")
 GUEST_PASSWORD = os.getenv("GUEST_PASSWORD", "")
 
 
 @app.post("/login")
-def login(body:LoginRequest):
+def login(body: LoginRequest):
     allowed = {p for p in (APP_PASSWORD, GUEST_PASSWORD) if p}
     if not allowed or body.password not in allowed:
         raise HTTPException(status_code=401, detail="密码错误")
@@ -177,71 +152,6 @@ def auth_by_key(body: KeyIn):
     return resp
 
 
-@app.post("/ask_ai_stream")
-async def ask_ai_stream(
-    request: AskRequest,
-    http_req: Request,
-    authorization: str = Header(default=""),
-) -> JSONResponse:
-
-    # 票可以从两个地方来：请求头 Bearer（老前端），或 httponly cookie（/login 和 /auth/key 都会种）
-    bearer = authorization[7:] if authorization.startswith("Bearer ") else ""
-    token = bearer or http_req.cookies.get("token", "")
-
-    payload = verify_token(token)
-    if not payload:
-        raise HTTPException(status_code=401, detail="未授权或登录已过期")
-
-    # 限流按【鉴权后的用户】分桶：用 token 里验签过的 sub（同一个用户换 token / 换 IP / 换 session_id 都是同一个桶）。
-    # 不按 IP（client.host / X-Forwarded-For），不按 session_id，也不按会过期的原始 token 字符串；
-    # 验签失败已在上面 401 返回，不会进任何用户桶。
-    rl_user = "user:" + str(payload.get("sub"))
-    limited, retry_after, remaining, reset = rate_limit_hit_redis(rl_user)
-    if limited:
-        raise HTTPException(
-            status_code=429,
-            detail="请求太频繁，歇一分钟再来",
-            headers={
-                "Retry-After": str(retry_after),           # 最早一条记录滑出窗口还需的整数秒
-                "X-RateLimit-Limit": str(LIMIT),
-                "X-RateLimit-Remaining": "0",
-                "X-RateLimit-Reset": str(reset),
-            },
-        )
-
-    logger.info(f"收到请求！用户ID: {request.session_id}, 问题是: {request.question[:50]}")
-
-
-    user_id = request.session_id
-    database.save_user_message(user_id, "user", request.question)
-    rows = database.get_all_messages(user_id)
-
-    async def gen():
-        buf = []
-        try:
-            for attempt in range(2):
-                produced = False
-                try:
-                    async for chunk in services.ask_llm_stream(request.question, rows, request.session_id):
-                        produced = True
-                        buf.append(chunk)
-                        yield chunk
-                    return
-                except Exception as e:
-                    if produced:
-                        logger .error(f"流式中途断开：{e}")
-                        raise
-                    if attempt == 1:
-                        raise
-                    logger.warning(f"第{attempt+1} 次失败，1秒后重试：{e}")
-                    await asyncio.sleep(1)
-        finally:
-            if buf:
-                database.save_ai_message(user_id, "assistant", "".join(buf))
-
-    return StreamingResponse(gen(), media_type="text/plain; charset=utf-8")
-
-
 class SessionTitleIn(BaseModel):
     title: str = Field(default="新对话", min_length=1, max_length=50)
 
@@ -257,6 +167,9 @@ def _require_owner_id(request: Request) -> str:
     if not payload or not payload.get("sub"):
         raise HTTPException(status_code=401, detail="未登录或登录已过期")
     return str(payload["sub"])
+
+
+app.include_router(circuit_router(_require_owner_id, rate_limit_hit_redis, database))
 
 
 @app.post("/sessions", status_code=201)
@@ -296,13 +209,3 @@ def api_delete_session(session_id: str, request: Request):
     if not database.delete_session(session_id, owner_id):
         raise HTTPException(status_code=404, detail="会话不存在")
     return {"ok": True}
-
-
-
-
-
-
-
-
-
-

@@ -1,22 +1,48 @@
-"""pytest 全局准备：让测试在「没有 .env、没有 chat.db」的干净机器上也能跑。
+"""为整个测试进程隔离真实配置、Redis 和文件日志，用共享内存 SQLite 验证多请求读写。"""
 
-CI 的 runner 是一台干净机器，所以这里必须自己兜底：
-1. 补齐 import main 时就需要的环境变量（假值，测试不会调用真实大模型）
-2. 把 database.DB_NAME 指向临时目录，测试不读写项目里的 chat.db
-"""
-
+import logging
 import os
-import tempfile
+import sqlite3
+from contextlib import ExitStack, closing
+from unittest.mock import patch
 
-# setdefault：本地有 .env 时也不会覆盖真实值（load_dotenv 默认不覆盖已有变量）
-os.environ.setdefault("JWT_SECRET", "test-secret-only-for-pytest")
-os.environ.setdefault("DEEPSEEK_API_KEY", "dummy")
-os.environ.setdefault("SILICONFLOW_API_KEY", "dummy")
-os.environ.setdefault("LLM_MODE", "local")
+import dotenv
+import redis
 
-_tmp_dir = tempfile.mkdtemp(prefix="pytest-ai-db-")
-os.environ.setdefault("LOG_FILE", os.path.join(_tmp_dir, "test.log"))
 
-import database  # noqa: E402
+_resources = ExitStack()
+_resources.enter_context(patch.object(dotenv, "load_dotenv", return_value=False))
+# 离线单测走原有本地限流分支，避免访问开发机或线上 Redis。
+_resources.enter_context(patch.object(
+    redis.Redis, "from_url", side_effect=redis.ConnectionError("offline test")
+))
+os.environ["JWT_SECRET"] = os.urandom(32).hex()
+os.environ["DEEPSEEK_API_KEY"] = os.urandom(16).hex()
 
-database.DB_NAME = os.path.join(_tmp_dir, "test.db")
+# logger.setup_logger 遇到已注册的 handler 就会跳过文件初始化。
+_logger = logging.getLogger("MyAIApp")
+_sink = logging.NullHandler()
+_logger.addHandler(_sink)
+_resources.callback(_logger.removeHandler, _sink)
+
+_connect = sqlite3.connect
+_databases = {}
+
+
+def _memory_connect(database, *args, **kwargs):
+    """每个原路径对应一个内存库。保留一个连接，让多次请求能看到同一批数据。"""
+    if database == ":memory:":
+        return _connect(database, *args, **kwargs)
+    if database not in _databases:
+        uri = f"file:pytest-{len(_databases)}?mode=memory&cache=shared"
+        _resources.enter_context(closing(_connect(uri, uri=True, check_same_thread=False)))
+        _databases[database] = uri
+    kwargs["uri"] = True
+    return _connect(_databases[database], *args, **kwargs)
+
+
+_resources.enter_context(patch.object(sqlite3, "connect", _memory_connect))
+
+
+def pytest_unconfigure():
+    _resources.close()

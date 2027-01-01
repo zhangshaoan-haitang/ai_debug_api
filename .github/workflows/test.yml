@@ -1,5 +1,8 @@
+# 推送和合并请求时使用只读仓库权限执行离线回归与前端语法检查，不发布服务。
 name: test
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   pytest:
     runs-on: ubuntu-latest
@@ -11,4 +14,5 @@ jobs:
       - run: python -m pip install -U pip
       - run: pip install -r requirements.txt
       - run: pip install pytest httpx
-      - run: pytest -q
+      - run: python -m pytest -q
+      - run: node --check static/circuit.js
