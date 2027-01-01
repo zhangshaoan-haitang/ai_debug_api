@@ -15,6 +15,19 @@ def _setup_temp_db(tmp_path, monkeypatch):
     return TestClient(main.app)
 
 
+def test_save_turn_refreshes_only_owned_session(tmp_path, monkeypatch):
+    _setup_temp_db(tmp_path, monkeypatch)
+    sid = database.create_session("owner")["session_id"]
+    old = "2000-01-01 00:00:00"
+    with database.sqlite3.connect(database.DB_NAME) as conn:
+        conn.execute("UPDATE sessions SET updated_at=? WHERE session_id=?", (old, sid))
+    assert not database.save_turn(sid, "other", "问题", "回答")
+    assert database.get_session_owned(sid, "owner")["updated_at"] == old
+    assert database.save_turn(sid, "owner", "问题", "回答")
+    assert database.get_session_owned(sid, "owner")["updated_at"] > old
+    assert database.get_all_messages(sid) == [("user", "问题"), ("assistant", "回答")]
+
+
 def test_unauthenticated_blocked(tmp_path, monkeypatch):
     client = _setup_temp_db(tmp_path, monkeypatch)
     assert client.get("/sessions").status_code == 401

@@ -1,5 +1,6 @@
 """对正式应用及隔离路由发起 HTTP 请求，验证鉴权、限流、仿真重算、聊天记录和模型轨迹。"""
 
+import subprocess
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -10,6 +11,29 @@ from fastapi.testclient import TestClient
 import circuit_web
 import database
 import main
+
+
+def test_draw_circuit_with_null_template():
+    # 用 Node 执行实际绘图函数，模拟 SVG 容器，跳过页面登录及联网初始化。
+    subprocess.run(["node", "-e", """
+        const assert = require("node:assert/strict");
+        const source = require("node:fs").readFileSync(process.argv[1], "utf8");
+        const root = {
+            children: ["old diagram"],
+            replaceChildren() { this.children = []; },
+            append(node) { this.children.push(node); }
+        };
+        const document = {
+            getElementById: () => root, querySelectorAll: () => [],
+            createElementNS: (_, tag) => ({tag, setAttribute() {}})
+        };
+        const page = {document, ResizeObserver: class { observe() {} }};
+        require("node:vm").runInNewContext(source.slice(0, source.lastIndexOf("boot();")), page);
+        page.drawCircuit({spec: {template: null, components: []}, result: {display: {}}});
+        assert.equal(root.children.length, 1);
+        assert.equal(root.children[0].tag, "text");
+        assert.ok(root.children[0].textContent);
+    """, str(circuit_web.ASSETS / "circuit.js")], check=True)
 
 
 @pytest.fixture

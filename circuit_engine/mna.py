@@ -91,10 +91,12 @@ def _solve_linear(a: list[list[complex]], b: list[complex]) -> list[complex]:
     n = len(b)
     if any(not cmath.isfinite(value) for row in a for value in row):
         raise ValueError("矩阵系数超出数值范围，请检查元件值或频率")
+    # 电压和电流列量级不同。用消元前的列尺度衡量残余主元，不设置绝对下限。
+    column_scale = [max(map(abs, column)) for column in zip(*a)]
     for k in range(n):
         # 只在当前列、尚未消元的行中，选绝对值最大的数作除数。
         pivot = max(range(k, n), key=lambda i: abs(a[i][k]))
-        if a[pivot][k] == 0:
+        if abs(a[pivot][k]) <= 1e-12 * column_scale[k]:
             raise ValueError("电路无唯一解，请检查悬空节点或冲突的电压约束")
         a[k], a[pivot] = a[pivot], a[k]
         b[k], b[pivot] = b[pivot], b[k]

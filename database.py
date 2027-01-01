@@ -103,8 +103,10 @@ def save_turn(session_id: str, owner_id: str, question: str, answer: str) -> boo
     """在同一事务复核归属并保存整轮，防止并发删除留下孤立消息。"""
     with closing(sqlite3.connect(DB_NAME)) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
-        if not conn.execute("SELECT 1 FROM sessions WHERE session_id=? AND owner_id=?",
-                            (session_id, owner_id)).fetchone():
+        now = datetime.now().isoformat(sep=" ", timespec="microseconds")
+        updated = conn.execute("UPDATE sessions SET updated_at=? WHERE session_id=? AND owner_id=?",
+                               (now, session_id, owner_id))
+        if updated.rowcount != 1:
             return False
         conn.executemany("INSERT INTO history(session_id, role, content) VALUES (?, ?, ?)",
                          [(session_id, "user", question), (session_id, "assistant", answer)])

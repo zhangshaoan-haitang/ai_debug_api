@@ -85,6 +85,15 @@ def test_pivot_swaps_equations_including_rhs():
     assert _solve_linear([[0, 1], [1, 3]], [2, 7]) == pytest.approx([1, 2])
 
 
+@pytest.mark.parametrize("scale", [1.0, 1e-18, 1e12j])
+def test_pivot_tolerance_is_relative(scale):
+    for delta in (0, 1e-14):
+        with pytest.raises(ValueError, match="无唯一解"):
+            _solve_linear([[scale, scale], [scale, scale * (1 + delta)]], [scale, scale])
+    assert _solve_linear([[scale, scale], [scale, 2 * scale]],
+                         [3 * scale, 5 * scale]) == pytest.approx([1, 2])
+
+
 def test_divider_dc_and_load():
     unloaded = solve_dc(CircuitSpec(components=DIVIDER))
     assert unloaded == pytest.approx({"0": 0, "in": 12, "out": 8})

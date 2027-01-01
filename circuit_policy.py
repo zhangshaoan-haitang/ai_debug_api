@@ -30,6 +30,8 @@ _LABELS = {
 
 def example_for(question):
     """仅给出可编辑示例，不把示例里的默认值拿去计算用户的题目。"""
+    if re.search(r"三极管|晶体管|共射|共基|共集|BJT|NPN|PNP|2N390[46]|MOSFET", question, re.I):
+        return "共射放大电路中，发射极电阻对静态工作点有什么影响？"
     if "分压" in question or "负载" in question:
         return "12V 分压，R1=10kΩ（上），R2=20kΩ（下），分别求空载和接 1kΩ 负载的输出电压。"
     if "运放" in question or "放大" in question:
@@ -115,7 +117,13 @@ def social_reply(question):
 
 
 def needs_numbers(question):
-    return bool(re.search(r"计算|多少|求出|仿真|设计|\d\s*(?:[munpkKMµμ]?[vVΩFfH]|欧|Hz)", question))
+    """逐句区分原理提问与求值指令，混合问题仍须验证数值。"""
+    for clause in re.split(r"[，,。！？!?；;\n]|并(?!联)", question):
+        if re.search(r"为什么|为何|原因|原理|是什么|有什么|注意什么|如何计算|怎么计算|怎么算|计算方法|计算公式", clause):
+            continue
+        if re.search(r"计算(?!法|过程|步骤|思路)|多少|求出|仿真|设计|\d\s*(?:[munpkKMµμ]?[vVΩFfH]|欧|Hz)", clause):
+            return True
+    return False
 
 
 def labelled_circuit(question):

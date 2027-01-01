@@ -48,6 +48,10 @@ function drawCircuit({spec, result}) {
   const path = (line, css = "wire") => svg(root, "path", {d:line, class:css});
   const dot = (x,y) => svg(root,"circle",{cx:x,cy:y,r:4,fill:"var(--ink)"});
   const label = (x,y,s,a="middle",css="") => svg(root,"text",{x,y,"text-anchor":a,class:css},s);
+  if (!name) {
+    label(220, 125, "自定义拓扑暂无原理图");
+    return;
+  }
   const ground = (x,y) => path("M"+x+" "+y+"v8m-13 0h26m-21 5h16m-11 5h6");
   function component(id,x,y,vertical=false) {
     const group = svg(root,"g",{transform:"translate("+x+" "+y+") rotate("+(vertical?90:0)+")"});

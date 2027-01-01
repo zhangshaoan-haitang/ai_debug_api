@@ -9,6 +9,7 @@ import time
 import pytest
 import agent_loop
 from agent_tools import TOOLS, execute_tool, get_openai_tools
+from circuit_policy import example_for, needs_numbers
 
 
 class _FakeCompletions:
@@ -234,6 +235,31 @@ def test_numerical_answers_must_come_from_tool_and_question():
     assert [t["ok"] for t in result["trace"]] == [False, True]
     assert "1.592 kHz" in result["answer"]
     assert result["total_tokens"] == 200
+
+
+def test_c07_calculation_question_keeps_knowledge_excerpt():
+    question = "电路没有参考地时，节点电压计算为什么会出问题？"
+    assert not needs_numbers(question)
+    lookup = _tool_call("c1", "search_knowledge", '{"query":"参考地","top_k":1}')
+    client = _FakeClient([_make_resp(tool_calls=[lookup]), _make_resp("参考地是 0 V")])
+    reply = agent_loop.run_agent(question, client=client)
+    assert reply["stop_reason"] == "knowledge_excerpt"
+    assert "绝对节点电压不唯一" in reply["answer"]
+
+
+def test_calculation_intent_keeps_numeric_guard():
+    assert not needs_numbers("如何计算节点电压？")
+    assert not needs_numbers("仿真计算的原理是什么？")
+    assert needs_numbers("请计算节点电压")
+    assert needs_numbers("计算输出是多少，并解释原因")
+    assert needs_numbers("为什么输出下降？请计算带载电压")
+
+
+@pytest.mark.parametrize("device", ["两级RC耦合共射", "bjt", "晶体管", "2N3904", "三极管"])
+def test_transistor_examples_do_not_suggest_opamps(device):
+    example = example_for(device + "放大器")
+    assert "反相" not in example and "运放" not in example
+    assert "反相放大器" in example_for("反相运放")
 
 
 def test_concept_fallback_quotes_source_without_unverified_claims():
