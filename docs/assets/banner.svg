@@ -52,7 +52,7 @@
     <text x="80" y="38" fill="url(#titleGrad)" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="34" font-weight="800" letter-spacing="-0.6">电路小助手 · Circuit Agent</text>
     <text x="82" y="63" fill="#94a3b8" font-family="'JetBrains Mono','Consolas',monospace" font-size="13.5">Controlled AI Agent  ×  Pure-Python MNA Solver  ×  Interactive Bode Workbench</text>
 
-    <text x="2" y="114" fill="#cbd5e1" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="16.5">零幻觉受控电路助教：模型只负责理解题意与调度工具，所有数值均由纯 Python 改进节点电压法（MNA）求解器精确生成。</text>
+    <text x="2" y="114" fill="#cbd5e1" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="16.5">模型理解题意并调度工具，仿真指标由纯 Python MNA 求解器计算。</text>
 
     <!-- 特性胶囊标签 -->
     <g transform="translate(0, 142)" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" font-weight="600">
@@ -62,7 +62,7 @@
 
       <rect x="154" y="0" width="156" height="30" rx="15" fill="#1e293b" stroke="#c084fc" stroke-opacity="0.4"/>
       <circle cx="170" cy="15" r="4" fill="#c084fc"/>
-      <text x="182" y="19.5" fill="#e2e8f0">零口算幻觉数值护栏</text>
+      <text x="182" y="19.5" fill="#e2e8f0">参数与输出校验</text>
 
       <rect x="322" y="0" width="166" height="30" rx="15" fill="#1e293b" stroke="#2dd4bf" stroke-opacity="0.4"/>
       <circle cx="338" cy="15" r="4" fill="#2dd4bf"/>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 490" width="1120" height="490" role="img" aria-label="电路小助手系统架构与零幻觉数据流">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 490" width="1120" height="490" role="img" aria-label="电路小助手系统架构与双通道数据流">
   <defs>
     <linearGradient id="canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#f8faff"/>
@@ -21,7 +21,7 @@
   <rect width="1120" height="490" rx="22" fill="url(#canvasBg)" stroke="#d8e2f3" stroke-width="1.5"/>
 
   <!-- 顶部标题 -->
-  <text x="36" y="42" fill="#161d2e" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="19" font-weight="750">系统架构与双通道零幻觉请求链路</text>
+  <text x="36" y="42" fill="#161d2e" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="19" font-weight="750">系统架构与双通道请求链路</text>
   <text x="36" y="64" fill="#64748b" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13">问答链路与滑杆重算链路严格解耦；频响曲线只直推浏览器，绝不塞入大模型上下文。</text>
 
   <!-- 1. 浏览器前端工作台 -->
@@ -87,13 +87,13 @@
     <rect x="16" y="158" width="216" height="86" rx="12" fill="#faf5ff" stroke="#e9d5ff"/>
     <text x="28" y="181" fill="#6d28d9" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="13" font-weight="650">CloudFirst 双模热降级</text>
     <text x="28" y="201" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 首选 DeepSeek 云端模型</text>
-    <text x="28" y="219" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 超时 / 429 单题秒切本地 Ollama</text>
+    <text x="28" y="219" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 云端失败时尝试本地 Ollama</text>
     <text x="28" y="236" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11">• 下一题自动恢复探测云端</text>
 
     <rect x="16" y="258" width="216" height="82" rx="12" fill="#fff1f2" stroke="#fecdd3"/>
-    <text x="28" y="280" fill="#be123c" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" font-weight="650">零幻觉铁律与硬刹车</text>
-    <text x="28" y="299" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 严禁模型口算任何电路数值</text>
-    <text x="28" y="317" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 最多 4 步 · 6000 Token 预算上限</text>
+    <text x="28" y="280" fill="#be123c" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="12.5" font-weight="650">数值校验与循环约束</text>
+    <text x="28" y="299" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 数值题通过仿真工具验证</text>
+    <text x="28" y="317" fill="#475569" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5">• 最多 4 步 · 逐轮检查 token 预算</text>
   </g>
 
   <!-- 4. 纯 Python MNA 引擎与知识库 -->
@@ -132,5 +132,5 @@
 
   <!-- 滑杆直达 MNA 引擎底部快车道连线 -->
   <path d="M 411 340 L 411 470 L 958 470 L 958 346" fill="none" stroke="#0891b2" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrowTeal)"/>
-  <text x="685" y="464" text-anchor="middle" fill="#0e7490" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">滑杆重算直通 MNA 仿真器（毫秒级响应，绕过大模型，0 Token 损耗）</text>
+  <text x="685" y="464" text-anchor="middle" fill="#0e7490" font-family="'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="11.5" font-weight="600">滑杆通过独立仿真接口重算，消耗 0 个模型 token</text>
 </svg>
