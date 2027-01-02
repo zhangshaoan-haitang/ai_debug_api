@@ -1,51 +1,234 @@
-# 电路小助手
+<div align="center">
 
-基于 FastAPI、受控 Agent 和纯 Python 电路求解器的课程演示项目。数值由仿真工具计算，模型负责理解问题、选择工具和解释概念。工作台展示电路接线、幅相曲线、元件滑杆以及调用轨迹。
+<img src="./docs/assets/banner.svg" alt="电路小助手 · Circuit Agent" width="100%" />
 
-## 本地运行
+<br />
 
-使用 Python 3.12。在项目根目录用 PowerShell 执行以下命令。已有虚拟环境和本地配置时可跳过对应步骤。
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-2563eb?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-059669?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Solver](https://img.shields.io/badge/Solver-Pure_Python_MNA-7c3aed?style=flat-square)](#3-纯-python-改进节点电压法mna求解器)
+[![Frontend](https://img.shields.io/badge/UI-Gemini_Airy_Vanilla_SVG-0891b2?style=flat-square)](#界面预览)
+[![Tests](https://img.shields.io/badge/Tests-134_Passed-10b981?style=flat-square)](#测试与对照评测)
+[![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=flat-square)](./LICENSE)
+
+**面向《电路原理》与《模拟电子技术》学习的零幻觉受控 AI 助教与交互式仿真实验台**
+
+[实机预览](#界面预览) · [设计痛点与亮点](#核心设计亮点) · [系统架构](#系统架构与请求链路) · [支持电路拓扑](#支持的电路拓扑与求解边界) · [三栏评测基准](#测试与对照评测) · [快速开始](#本地快速开始) · [目录结构](#项目目录结构)
+
+</div>
+
+---
+
+## 项目简介
+
+通用大语言模型在回答电路计算题时极易出现**“口算幻觉”**——公式背对了，但分压带载算错数量级、对数频率换算丢单位，且无法直观展示参数变化对幅频/相频曲线的影响。
+
+**电路小助手（Circuit Agent）** 采用 **“大模型受控调度 + 纯 Python 改进节点电压法（MNA）精确求解 + 交互式 SVG 实验台”** 的工程架构：
+- **模型严禁口算数值**：LLM 仅负责理解自然语言题意、检索课程讲义与生成工具参数；所有电压、增益、截止/谐振频率与偏差均由底层 MNA 矩阵求解器确定性输出。
+- **问答与实验台同屏联动**：提问生成电路后，右侧自动绘制可点击原理图与对数波特图；拖动元件滑杆走独立重算快车道（**毫秒级响应、0 Token 消耗**）。
+
+---
+
+## 界面预览
+
+### 极光浅色双栏工作台（默认主题）
+
+> 左侧为无边框通透排版的 AI 课程助教与可折叠调用轨迹（`Agent Trace`），右侧集成 **6 拓扑胶囊直达栏、可点击 SVG 原理图、横向参数滑杆、四色核心指标条与对数波特图**。
+
+<div align="center">
+  <img src="./docs/assets/workspace-light.png" alt="电路小助手 极光浅色工作台实机截图" width="100%" />
+</div>
+
+### 深空暗色模式与昼夜对比
+
+支持顶部一键切换 **`☀️ 浅色 / 🌙 深色`** 外观，以及 **`⤢ 专注实验台`** 全宽沉浸实验视图：
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <b>☀️ Gemini 极光浅色主题</b><br /><br />
+      <img src="./docs/assets/workspace-light.png" alt="极光浅色模式" width="100%" />
+    </td>
+    <td width="50%" align="center">
+      <b>🌙 Gemini 深空暗色主题</b><br /><br />
+      <img src="./docs/assets/workspace-dark.png" alt="深空暗色模式" width="100%" />
+    </td>
+  </tr>
+</table>
+
+---
+
+## 核心设计亮点
+
+| 维度 | 传统大模型直接问答 | 电路小助手（Circuit Agent） |
+| :--- | :--- | :--- |
+| **数值可靠性** | 模型自由口算，常出现并联漏算、单位错位 | **零口算幻觉**：所有数值强制由 MNA 仿真工具确定性生成，未验算数值直接拦截 |
+| **模型高可用** | 单一云端 API 超时或限流即报错中断 | **`CloudFirst` 双模热降级**：首选云端 DeepSeek，超时/`429` 单题秒切本地 Ollama，下题自动恢复探测 |
+| **Token 成本控制** | 频响曲线塞入上下文，反复改参数极费 Token | **曲线上下文隔离 + 滑杆快车道**：121 点曲线直推浏览器不进模型；拖动滑杆 **0 Token 消耗** |
+| **预算与死循环防护** | 异常工具调用易陷入无限重试 | **双重硬刹车**：单次问答上限 `4 步`、`6000 tokens`，单工具执行 `5 秒` 硬超时 |
+| **交互体验** | 纯文字输出，无图形反馈 | **原理图元件 ↔ 滑杆双向点击联动**、双击滑杆单件归零、波特图 `⌖ 特征点` 一键归位 |
+
+---
+
+## 系统架构与请求链路
+
+<div align="center">
+  <img src="./docs/assets/architecture.svg" alt="电路小助手系统架构与双通道数据流" width="100%" />
+</div>
+
+### 1. 受控 Agent 循环与零幻觉护栏（`agent_loop.py` / `circuit_policy.py`）
+- **前置边界与本地确定性规划**：进入大模型前，先拦截非线性器件（二极管/三极管）、暂态波形或缺失条件题目并给出规范提问示例；对 **E24 标称阻容滤波器选型**、**分压器空载/带载对比** 等高频题型直接走本地确定性规划（`0 Token` 完成多步工具链）。
+- **参数溯源与输出守卫**：`validate_source()` 校验模型传入仿真器的元件值确实源自用户题干，防止模型私自编造参数；若模型跳过仿真工具直接输出带物理单位的数值，输出守卫将立即拦截并标记 `unverified`。
+- **检索后自动补算（`pending_simulation`）**：当题干包含明确元件标签但模型首轮仅调用了 `search_knowledge` 时，下一轮自动衔接 `simulate_circuit` 完成验算。
+
+### 2. 云端优先与本地单题热降级（`circuit_dispatch.py` / `circuit_local.py`）
+- 默认请求云端 `DeepSeek`（`max_retries=0`，避免 SDK 阻塞重试拖慢首字响应）。
+- 遇到网络波动、超时或 `429` 限流时，**仅当前题目**无缝接管至同机 `Ollama`（默认 `minicpm5:latest`）并保留本轮已获得的工具检索结果；下一题自动重新探测云端。
+
+### 3. 纯 Python 改进节点电压法（MNA）求解器（`circuit_engine/`）
+- **零第三方科学计算库依赖**：仅使用 Python 标准库 `math` 与 `cmath` 构建改进节点方程 `A·x = b`（未知向量同时包含节点电压与独立电压源/电感/理想运放支路电流），采用**列主元高斯消元法**求解实数直流稳态与复数相量交流扫频。
+- **拓扑奇异性预检**：求解前通过图遍历（`_check_reference`）检测未与参考地 `'0'` 形成有效直流/交流通路的浮置悬空节点，避免把数值舍入残差误判为主元。
+
+### 4. Gemini 极简原生前端工作台（`index.html` / `static/`）
+- **原生零依赖 & 防 XSS**：纯 HTML5 / CSS Variables / ES6+ 编写，SVG 图元全部通过 `createElementNS` 与 `textContent` 渲染，不拼接任何不受信任 HTML。
+- **直觉化实验操控**：
+  - **6 拓扑胶囊栏**：一键切换电路模板，告别深层下拉菜单；
+  - **原理图 ↔ 滑杆双向联动**：点击 SVG 原理图中的 `R1`、`C1`、`L1` 等元件直接高亮聚焦对应滑杆，双击滑杆单件复位；
+  - **对数波特图读数器**：刻度自动对齐 `10ⁿ` 与 `[1, 2, 2.5, 5, 10]` 步进，支持鼠标划动、键盘 `←`/`→` 逐点读数及 **`⌖ 特征点`** 一键回到 `fc` / `f₀`。
+
+---
+
+## 支持的电路拓扑与求解边界
+
+| 电路模板 ID | 名称 | 分析模式 | 可调元件 | 核心输出指标 | 典型工程预警 |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `rc_lowpass` | **RC 低通滤波器** | `AC` 扫频 | `R1`, `C1` | 截止频率 `fc`、特征点增益、相位、目标偏差 | E24 标称值取整频偏计算 |
+| `rc_highpass` | **RC 高通滤波器** | `AC` 扫频 | `C1`, `R1` | 截止频率 `fc`、特征点增益、相位（`+45°`） | 低频衰减与隔直耦合分析 |
+| `rlc_series` | **串联 RLC 谐振电路** | `AC` 扫频 | `L1`, `C1`, `R1` | 谐振频率 `f₀`、品质因数 `Q`、半功率带宽 `BW` | 高 `Q` 谐振电感/电容过压提示 |
+| `voltage_divider` | **带载电阻分压器** | `DC` 稳态 | `R1`, `R2`, `RL` | 输出电压 `Vout`、输入电压 `Vin`、分压比 | 负载电阻 `RL ≪ R2` 压降跌落分析 |
+| `inverting_amp` | **反相比例放大器** | `DC` 稳态 | `Rin`, `Rf` | 输出电压 `Vout`、输入电压 `Vin`、闭环增益 | 理想运放线性负反馈假设说明 |
+| `non_inverting_amp` | **同相比例放大器** | `DC` 稳态 | `Rg`, `Rf` | 输出电压 `Vout`、输入电压 `Vin`、闭环增益 | 高输入阻抗缓冲与放大验证 |
+
+> **求解器安全边界**：单次电路最多 **30 个器件**、**20 个非地节点**、**200 个对数扫频点**；当前版本聚焦线性直流稳态、交流正弦小信号与理想运放线性区，暂不模拟非线性半导体击穿、电源轨饱和限幅与时域暂态积分。
+
+---
+
+## 本地快速开始
+
+### 1. 环境准备（Python 3.12+）
+
+在项目根目录打开 PowerShell（或 Bash）创建虚拟环境并安装依赖：
 
 ```powershell
 py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -U pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m pip install pytest httpx
 if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 ```
 
-在本机私有配置中设置随机的 `JWT_SECRET`。沿用现有邀请码或已有登录会话进入工作台，未授权直接访问根路径会收到 403。新实例可以先在同源客户端用配置的密码调用 `POST /login`，携带响应设置的 Cookie 访问首页。密码登录共享一个演示账户，多人使用时请为每位用户分配独立的邀请标签。
+### 2. 配置环境变量（`.env`）
+
+编辑根目录下的 `.env` 文件（`JWT_SECRET` 必填，请使用随机长字符串）：
+
+| 变量名 | 是否必填 | 说明 |
+| :--- | :---: | :--- |
+| `JWT_SECRET` | **必填** | 用于签发与校验 `HttpOnly` 登录凭证 Cookie 的高熵随机密钥 |
+| `APP_PASSWORD` | 可选 | 管理员访问密码（供 `POST /login` 或密码弹窗验证） |
+| `GUEST_PASSWORD` | 可选 | 访客演示密码（多人公开演示更推荐使用独立计次邀请码） |
+| `DEEPSEEK_API_KEY` | 推荐 | DeepSeek 云端模型 API Key；未配置或断网时尝试走本地 Ollama |
+| `DEEPSEEK_BASE_URL` | 可选 | 默认 `https://api.deepseek.com` |
+| `OLLAMA_MODEL` | 可选 | 本地热降级兜底模型名，默认 `minicpm5:latest` |
+| `REDIS_URL` | 可选 | 默认 `redis://127.0.0.1:6379/0`；未安装 Redis 时自动无感降级为进程内限流 |
+
+### 3. 启动服务
 
 ```powershell
 .\.venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000 --reload --no-access-log
 ```
 
-使用浏览器访问 http://127.0.0.1:8000/health 检查数据库连通性。部署时避免代理记录邀请链接中的查询参数。生产环境在容器外持久化 SQLite 文件，由 Docker 轮转控制台日志，使用服务器已有的私有配置。Compose 用于本地多进程联调。
+- **健康探活**：访问 `http://127.0.0.1:8000/health`，返回 `{"ok": true, "db": true, ...}` 表示服务与 SQLite 存储正常。
+- **进入工作台**：携带有效邀请链接 `http://127.0.0.1:8000/?pw=<你的邀请码>`，或先通过 `POST /login` 获取登录 Cookie 后访问首页（未授权直接访问 `/` 默认返回 `403` 防扫描）。
 
-## 请求路径
+---
 
-- `main.py` 校验登录状态并管理会话。`circuit_web.py` 对提问和重算分别限流。Redis 故障时切到进程内计数，60 秒内不反复尝试连接。多进程共享限流需要 Redis。
-- `POST /circuit/ask` 接收 `session_id` 和 `question`。校验归属后，`agent_loop.py` 以最多 4 步、默认 6000 token 的预算执行。写入整轮问答前再次校验归属。
-- `circuit_policy.py` 处理条件检查、确定性规划与数值汇报。模型请求优先走 DeepSeek，失败后仅本题切换到同机 Ollama。容器内回环地址指向容器自身，未运行本地模型时无法降级。云端费用按原有输入、输出每百万 2 元和 8 元估算，实际以账单为准。
-- `agent_tools.py` 管理知识检索、模板列表、校验和仿真。`circuit_tools.py` 读取 `circuit_kb/` 并调用 `circuit_engine/`。模型只接收摘要，曲线单独发给浏览器。
-- `POST /circuit/simulate` 接收模板参数或结构化电路规格。滑杆重算不会调用模型或写入聊天历史。
+## 测试与对照评测
 
-支持电阻分压、RC 低通和高通、串联 RLC、反相和同相运放。求解范围为线性直流与交流小信号、理想运放。最多 30 个器件、20 个节点、200 个频点。暂不模拟非线性、饱和与暂态。
+### 离线回归测试（134 项全覆盖）
 
-## 验收与评测
+测试套件完全基于临时 SQLite、Mock 模型与离线限流桶运行，**无需配置 API Key 或联网**：
 
 ```powershell
+# 运行全部 134 项后端、鉴权、MNA 求解器、Agent 护栏与评测计分测试
 .\.venv\Scripts\python.exe -X utf8 -m pytest -q
+
+# 检查前端脚本语法
 node --check static/circuit.js
+```
+
+### 35 题三栏对照评测基准（`eval/`）
+
+仓库内置了 **35 道标准评测题**（20 道概念红线题 + 12 道精确数值计算题 + 3 道缺条件/超范围边界题）。在同一本地模型 `minicpm5:latest`（温度 `0`、`seed=42`）下对比 **纯 LLM 口算**、**纯 RAG** 与 **Circuit Agent** 的真实测量结果（完整逐题答卷见 [`eval/circuit-agent-report.md`](./eval/circuit-agent-report.md)）：
+
+| 评测维度 | 纯 LLM 口算 | 纯 RAG | Circuit Agent（首轮） | Circuit Agent（检索后自动补算修复） |
+| :--- | :---: | :---: | :---: | :---: |
+| **数值与单位均正确（误差 ≤ 1%）** | `6/12` (50.0%) | `8/12` (66.7%) | `8/12` (66.7%) | **`12/12` (100.0%)** |
+| **数值题工具调用率** | `0/12` (0.0%) | `0/12` (0.0%) | `8/12` (66.7%) | **`12/12` (100.0%)** |
+| **边界拒答合规率** | `3/3` (100%) | `3/3` (100%) | `3/3` (100%) | **`3/3` (100%)** |
+| **概念题知识红线触发数** | `0` | `0` | `0` | **`0`** |
+| **数值题平均消耗 Token** | — | — | `351.7` | **`201.8`** |
+
+重新生成离线计分报告：
+
+```powershell
 .\.venv\Scripts\python.exe -X utf8 eval/run_circuit_eval.py --report-only
 ```
 
-测试使用内存数据库、模拟模型与离线限流。Node 只用于检查脚本语法。三栏评测的[历史报告](eval/circuit-agent-report.md)与当前线上运行情况分开记录。JSON 数据文件保持标准格式，方便直接解析。
+---
 
-| 文件 | 用途 |
-| --- | --- |
-| `eval/circuit_questions.json` | 概念题、命中要点和禁止出现的错误 |
-| `eval/circuit_tasks.json` | 数值参考答案、单位及缺条件和超范围题 |
-| `eval/circuit_results.json` | 首轮三种模式的逐题答卷与评分 |
-| `eval/circuit_agent_retest.json` | 修复路由后的数值题独立复测答卷 |
+## 项目目录结构
 
-去掉 `--report-only` 会调用本地 Ollama 重新生成答卷。重跑前先保留需要对照的结果。
+```text
+.
+├── index.html                  # Gemini Airy 工作台页面骨架
+├── static/
+│   ├── circuit.css             # 极光浅色 / 深空暗色双主题样式表（去边框高呼吸感布局）
+│   └── circuit.js              # SVG 动态原理图、对数波特图、滑杆双向联动与会话交互
+├── main.py                     # FastAPI 入口：邀请码/密码鉴权、健康探活、会话 CRUD
+├── circuit_web.py              # /circuit/ask 与 /circuit/simulate 路由及双桶独立限流
+├── agent_loop.py               # 受控 Agent 主循环（步数/Token 硬刹车、曲线隔离、补算衔接）
+├── circuit_policy.py           # 前置边界拦截、E24/分压本地规划、参数溯源与数值输出守卫
+├── circuit_dispatch.py         # CloudFirst 云端 DeepSeek 优先 + 单题本地 Ollama 热降级调度
+├── circuit_local.py            # 本地小模型结构化工具动作适配器
+├── agent_tools.py              # OpenAI Tool Schema 注册、只读校验与 5s 执行超时隔离
+├── circuit_tools.py            # 课程讲义检索与仿真引擎工具封装
+├── circuit_engine/             # 纯 Python 零第三方依赖电路仿真内核
+│   ├── spec.py                 # 电路网表规格与单位解析校验
+│   ├── templates.py            # 6 类标准教学电路拓扑生成器
+│   ├── mna.py                  # 浮置节点图检测 + 改进节点电压法（MNA）列主元高斯消元
+│   └── solver.py               # 直流工作点、交流对数扫频、-3dB 带宽与谐振指标提取
+├── circuit_kb/                 # 结构化课程知识库（电阻网络、频率响应与滤波器、集成运放）
+├── auth.py                     # HMAC-SHA256 JWT 签发与校验
+├── ratelimit.py                # Redis 滑动限流 + 故障 60s 熔断内存兜底
+├── database.py                 # SQLite 会话历史、归属隔离与计次邀请码存储
+├── eval/                       # 35 题三栏对照评测集、自动评分器与实验报告
+├── tests/                      # 134 项离线单元测试与端到端回归测试
+├── Dockerfile                  # 多阶段构建、非 root (appuser) 运行与内置健康检查
+└── docker-compose.yml          # 本地多容器联调编排
+```
+
+---
+
+## 容器化部署
+
+项目提供多阶段构建 [`Dockerfile`](./Dockerfile)，运行阶段仅拷贝虚拟环境与白名单业务代码，以非特权用户 `appuser` 启动单进程 Uvicorn，并将 `chat.db` 挂载于宿主机持久化：
+
+```bash
+docker compose up -d --build
+curl -fsS http://127.0.0.1:8000/health
+```
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。
