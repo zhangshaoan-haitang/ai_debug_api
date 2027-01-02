@@ -4,6 +4,7 @@
 
 <br />
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-zhangshaoan.cn-f43f5e?style=flat-square&logo=googlechrome&logoColor=white)](https://zhangshaoan.cn)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-2563eb?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-059669?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Solver](https://img.shields.io/badge/Solver-Pure_Python_MNA-7c3aed?style=flat-square)](#3-纯-python-改进节点电压法mna求解器)
@@ -12,6 +13,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-64748b?style=flat-square)](./LICENSE)
 
 **面向《电路原理》与《模拟电子技术》学习的零幻觉受控 AI 助教与交互式仿真实验台**
+
+🌐 **公网在线站点：[https://zhangshaoan.cn](https://zhangshaoan.cn)** — 实时电路问答、动态原理图与对数波特图工作台（已开启邀请码准入保护，防公网盗刷 Token）
 
 [实机预览](#界面预览) · [设计痛点与亮点](#核心设计亮点) · [系统架构](#系统架构与请求链路) · [支持电路拓扑](#支持的电路拓扑与求解边界) · [三栏评测基准](#测试与对照评测) · [快速开始](#本地快速开始) · [目录结构](#项目目录结构)
 
